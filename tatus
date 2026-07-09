@@ -1,0 +1,34 @@
+[33m653f597[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mtest-branch[m[33m)[m New Course Module, New free enrollment upgrade @anirban_jana
+[33m72eeb09[m[33m ([m[1;31morigin/test-branch[m[33m)[m deployment changes
+[33m6efb04d[m depoyment commit
+[33ma9e4bcf[m[33m ([m[1;32mrestructure-backend-setup[m[33m)[m production deployment commit
+[33m14e8b09[m application is now currently completely prepaed for deployment in the porduction @anirban_jana
+[33m14fb31e[m backend upgradation @anirban_jana
+[33ma2112ed[m minor patch
+[33m71c01db[m Frontend upgrade
+[33m14780b2[m Save local frontend changes
+[33m3c54495[m Save VSCode settings
+[33m5e101c2[m upgraded the payment system
+[33m00bb380[m docs uploaded for payment flow
+[33md5c3b56[m implemented dashboard service for admin
+[33m140b1a5[m written docs for each module
+[33m837e1ac[m implemented comment module
+[33m9a5aecf[m implemented upload picture module
+[33m858c72a[m implemented event module
+[33m39a1855[m implemented authentication and payment system
+[33m9c380cf[m Initial application health setup
+[33mf9d4ee5[m DB Schema Designed @ANIRBAN_JANA
+[33m9eb8b0a[m Restructured repo: moved frontend files into FRONTEND folder and created BACKEND folder
+[33m6ee34d0[m some changes
+[33m64d9f92[m feat: contact.config.ts — dedicated file for all contact details, page reads from it
+[33mbdf6bbd[m feat: admin payments dashboard — KPIs, revenue chart, transactions, pricing controls, discount codes + README update
+[33m0a2624b[m feat: 3-tier subscription page, login/signup pages, navbar updated, subscription analytics
+[33m7dca633[m refactor: fully modular component structure — pages are thin orchestrators
+[33me00d7f4[m fix: distinct quick action buttons, consistent sidebar spacing
+[33m424a00c[m fix: move session logic to proxy.ts, remove conflicting middleware.ts
+[33m2ca21a0[m feat: persist admin session — skip login if already authenticated
+[33mbc70f0c[m feat: admin events grid with edit/delete/restrict/hide + subscription system stubs
+[33md95d6c1[m Adjust
+[33m488f4a8[m fix: remove duplicate Home link from navbar
+[33ma923bb0[m feat: events dropdown in navbar with upcoming/past sub-items
+[33m326ceea[m feat: initial IndriyaX frontend — dark theme, admin panel, events, news, modular structure
