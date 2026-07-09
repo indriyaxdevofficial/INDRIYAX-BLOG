@@ -43,7 +43,7 @@ export const deleteModule = catchAsync(async (req, res) => {
   res.status(200).json({ success: true, message: 'Module deleted successfully' });
 });
 
-// Lectures @anirban_jana
+// Lectures 
 export const createLecture = catchAsync(async (req, res) => {
   const lec = await courseService.createLecture(req.params.courseId, req.params.moduleId, req.body);
   res.status(201).json({ success: true, message: 'Lecture created successfully', data: lec });
