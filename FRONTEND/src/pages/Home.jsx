@@ -419,10 +419,11 @@ function Marquee({ items, reverse = false }) {
 ════════════════════════════════════════════════════════════ */
 const tickerArticles = [
   'Corneal Topography in Keratoconus Management',
-  'Scleral Lens Fitting for Irregular Corneas',
-  'Myopia Epidemic: Indian School Children Study 2025',
-  'OCT-Angiography: The New Standard',
-  'Diabetic Retinopathy AI Screening — Phase 2 Results',
+  'Scleral Contact Lens Fitting for Irregular Corneas',
+  'Myopia Management: Indian School Children Study',
+  'OCT Angiography in Retinal Disease',
+  'AI in Eye Care: Diabetic Retinopathy Screening',
+  'Binocular Vision & Pediatric Optometry Essentials',
 ];
 function ReadingTicker() {
   const [idx, setIdx] = useState(0);
@@ -454,30 +455,52 @@ function ReadingTicker() {
    DATA
 ════════════════════════════════════════════════════════════ */
 const features = [
-  { tag: 'Clinical', title: 'Evidence-Based Clinical Discussions', desc: 'Peer-reviewed insights translated into practical guidance — annotated, verified, ready to apply tomorrow.', num: '01', icon: Stethoscope },
-  { tag: 'Research', title: 'Research Guidance & Paper Reviews', desc: 'Complex studies broken down with expert annotations, methodology critiques, and critical appraisals.', num: '02', icon: FlaskConical },
-  { tag: 'Innovation', title: 'Latest Advancements in Vision Science', desc: 'Real-time coverage of breakthroughs in optometry, retinal research, and surgical techniques.', num: '03', icon: Sparkles },
-  { tag: 'Events', title: 'Webinars & Expert Talks', desc: 'Live and on-demand sessions led by top clinicians and researchers across India and globally.', num: '04', icon: Play },
-  { tag: 'Cases', title: 'Case Discussions & Practical Insights', desc: 'Real clinical cases dissected — diagnoses, differentials, and decision-making made fully transparent.', num: '05', icon: Brain },
-  { tag: 'Career', title: 'Career Guidance & Skill Development', desc: 'Structured pathways for every stage — from optometry boards to subspecialty practice-building.', num: '06', icon: GraduationCap },
+  { tag: 'Clinical', title: 'Evidence-Based Clinical Cases', desc: 'Practical diagnosis, treatment planning, and evidence-based decision making for modern eye care.', num: '01', icon: Stethoscope },
+  { tag: 'Research', title: 'Research Methodology & Scientific Writing', desc: 'Master research design, statistics, publication ethics, manuscript writing, and critical appraisal.', num: '02', icon: FlaskConical },
+  { tag: 'Innovation', title: 'Latest Vision Science & Eye Care Technology', desc: 'Stay updated on AI, OCT, retinal imaging, contact lenses, myopia control, low vision, and emerging technologies.', num: '03', icon: Sparkles },
+  { tag: 'Events', title: 'Live Webinars & Expert Masterclasses', desc: 'Interactive sessions from leading optometrists, ophthalmologists, and researchers.', num: '04', icon: Play },
+  { tag: 'Case Discussions', title: 'Real Clinical Case Discussions', desc: 'Learn diagnosis and management through real-world patient cases.', num: '05', icon: Brain },
+  { tag: 'Career', title: 'Career Development & Professional Growth', desc: 'Prepare for higher education, fellowships, licensing exams, interviews, and leadership.', num: '06', icon: GraduationCap },
 ];
 
 const featuredArticles = [
-  { img: 'https://images.unsplash.com/photo-1584362917165-526a968579e8?auto=format&fit=crop&q=80&w=900', tag: 'Ophthalmology', title: 'The Future of Retinal Gene Therapy', time: '9 min read', author: 'Anik Dingal' },
-  { img: 'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&q=80&w=600', tag: 'Technology', title: 'AI Diagnostics in Glaucoma Screening', time: '6 min read', author: 'IndriyaX Editorial' },
-  { img: 'https://images.unsplash.com/photo-1579154204601-01588f351e67?auto=format&fit=crop&q=80&w=600', tag: 'Clinical Trials', title: 'Phase 3 Results: Next-Gen Cataract Lenses', time: '8 min read', author: 'IndriyaX Editorial' },
+  {
+    img: 'https://images.unsplash.com/photo-1584362917165-526a968579e8?auto=format&fit=crop&q=80&w=900',
+    tag: 'Retina',
+    title: 'The Future of Retinal Gene Therapy',
+    time: '9 min read',
+    author: 'Anik Dingal',
+    alt: 'Retinal imaging used in gene therapy research for inherited retinal disease',
+  },
+  {
+    img: 'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&q=80&w=600',
+    tag: 'Artificial Intelligence',
+    title: 'AI Diagnostics in Glaucoma Screening',
+    time: '6 min read',
+    author: 'IndriyaX Editorial',
+    alt: 'Glaucoma diagnosis AI analysing optic nerve head images',
+  },
+  {
+    img: 'https://images.unsplash.com/photo-1579154204601-01588f351e67?auto=format&fit=crop&q=80&w=600',
+    tag: 'Clinical Optometry',
+    title: 'Phase 3 Results: Next-Gen Cataract Lenses',
+    time: '8 min read',
+    author: 'IndriyaX Editorial',
+    alt: 'Intraocular lens used in modern cataract surgery',
+  },
 ];
 
 const trustItems = [
-  'Evidence-Based', 'Peer-Reviewed', 'AIOC Member Platform', 'Clinically Verified',
-  'Research-Backed', 'Community-Driven', "India's Premier Optometry Platform", 'VCOVS Affiliated',
+  'Evidence-Based Practice', 'Peer-Reviewed', 'Clinical Research', 'Myopia Management',
+  'Contact Lens', 'Retina', 'Glaucoma', 'Cornea', 'Pediatric Optometry',
+  'Binocular Vision', 'Low Vision', 'OCT', 'AI in Eye Care', 'Vision Science',
 ];
 
 const journey = [
-  { step: '01', title: 'Create your profile', desc: 'Join free in under a minute. Tell us your stage — student, practitioner, or researcher.', icon: Users },
-  { step: '02', title: 'Follow your disciplines', desc: 'Curate a feed across clinical, research, and innovation tracks that match your practice.', icon: Crosshair },
-  { step: '03', title: 'Learn from the best', desc: 'Read peer-reviewed breakdowns, join live webinars, and discuss real cases with experts.', icon: Eye },
-  { step: '04', title: 'Grow your practice', desc: 'Earn knowledge that compounds — and a network that moves your career forward.', icon: TrendingUp },
+  { step: '01', title: 'Create Your Free Account', desc: 'Personalize your learning experience across optometry and vision science.', icon: Users },
+  { step: '02', title: 'Choose Your Specialty', desc: 'Optometry · Contact Lens · Retina · Research · Myopia · Vision Science.', icon: Crosshair },
+  { step: '03', title: 'Learn From Experts', desc: 'Peer-reviewed articles, real clinical cases, and expert webinars.', icon: Eye },
+  { step: '04', title: 'Grow Your Career', desc: 'Earn certificates, publish research, and network with eye care professionals.', icon: TrendingUp },
 ];
 
 const testimonials = [
@@ -487,11 +510,72 @@ const testimonials = [
 ];
 
 const faqs = [
-  { q: 'Who can join IndriyaX?', a: 'Optometrists, optometry students, vision researchers, and allied eye-care professionals. Membership is free to start.' },
-  { q: 'Is the clinical content peer-reviewed?', a: 'Yes. Every clinical discussion is sourced from peer-reviewed literature and annotated by practicing clinicians before publication.' },
-  { q: 'Do you offer live webinars?', a: 'We host live and on-demand sessions with leading clinicians across India and globally, with recordings available to members.' },
-  { q: 'How do premium articles work?', a: 'Most content is open. Select premium deep-dives require a free account to read in full — a quick sign-in unlocks them.' },
+  { q: 'What is IndriyaX?', a: "IndriyaX is India's largest optometry and vision science learning platform — evidence-based clinical education, peer-reviewed research summaries, live webinars, and career guidance for eye care professionals." },
+  { q: 'Who can join IndriyaX?', a: 'Optometrists, ophthalmologists, vision scientists, researchers, educators, and optometry students. Anyone working in or studying eye care is welcome.' },
+  { q: 'Is IndriyaX free?', a: 'Yes — creating an account and accessing most clinical articles and research reviews is free. Select premium deep-dives and paid courses are available separately.' },
+  { q: 'Are articles peer reviewed?', a: 'Every clinical article is sourced from peer-reviewed literature and reviewed by practicing optometrists and ophthalmologists before publication.' },
+  { q: 'Can optometry students join?', a: 'Absolutely. Students are a core part of our community, with content designed to build strong clinical foundations from the first year onward.' },
+  { q: 'Do you provide research guidance?', a: 'Yes. We cover research methodology, study design, statistics, publication ethics, manuscript writing, and critical appraisal of vision science literature.' },
+  { q: 'Can I publish articles?', a: 'Yes. Verified eye care professionals can apply to become authors and publish clinical articles and research reviews on the platform.' },
+  { q: 'Do you offer webinars?', a: 'We host live and on-demand webinars and masterclasses with leading optometrists, ophthalmologists, and vision scientists across India and globally.' },
+  { q: 'How do I become an author?', a: 'Create a free account, then request author access from your profile. Our editorial team reviews credentials and clinical or research experience.' },
+  { q: 'Can ophthalmologists join?', a: 'Yes. Ophthalmologists use IndriyaX for concise research reviews, interdisciplinary clinical insights, and collaboration with the wider eye care community.' },
+  { q: 'Do you provide certificates?', a: 'Yes. Completing a course unlocks a certificate once all modules are finished and your certificate has been issued.' },
+  { q: 'How often is new content published?', a: 'New clinical articles, research reviews, and case discussions are published regularly, with live webinars scheduled throughout the month.' },
 ];
+
+/* ════════════════════════════════════════════════════════════
+   SEO — JSON-LD structured data (Organization, WebSite, FAQPage)
+   Injected into <head> on mount, removed on unmount.
+   FAQPage is generated from the `faqs` array so it never drifts.
+════════════════════════════════════════════════════════════ */
+const SITE_URL = 'https://indriyax.com';
+
+function StructuredData() {
+  useEffect(() => {
+    const schemas = [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'Organization',
+        name: 'IndriyaX',
+        url: SITE_URL,
+        logo: `${SITE_URL}/INDRIYAX_LOGO_EYE.jpeg`,
+        description:
+          "India's largest optometry and vision science learning platform — evidence-based clinical education, peer-reviewed research, and live webinars for eye care professionals.",
+        areaServed: 'IN',
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'WebSite',
+        name: 'IndriyaX',
+        url: SITE_URL,
+        potentialAction: {
+          '@type': 'SearchAction',
+          target: `${SITE_URL}/posts?q={search_term_string}`,
+          'query-input': 'required name=search_term_string',
+        },
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: faqs.map((f) => ({
+          '@type': 'Question',
+          name: f.q,
+          acceptedAnswer: { '@type': 'Answer', text: f.a },
+        })),
+      },
+    ];
+
+    const el = document.createElement('script');
+    el.type = 'application/ld+json';
+    el.id = 'indriyax-home-schema';
+    el.text = JSON.stringify(schemas);
+    document.head.appendChild(el);
+    return () => { document.getElementById('indriyax-home-schema')?.remove(); };
+  }, []);
+
+  return null;
+}
 
 /* ════════════════════════════════════════════════════════════
    HOME
@@ -518,6 +602,8 @@ export default function Home() {
       className="w-full bg-indriya-bg dark:bg-indriya-darkBg transition-colors duration-300 overflow-x-hidden"
       style={{ fontFamily: "'DM Sans', 'Inter', sans-serif" }}
     >
+      <StructuredData />
+
       {/* ════════════════════ HERO ════════════════════ */}
       <section className="relative w-full min-h-screen flex flex-col justify-center overflow-hidden">
 
@@ -557,13 +643,13 @@ export default function Home() {
                 <div className="flex items-center gap-2 text-[10px] font-black tracking-[0.16em] uppercase px-4 py-2 rounded-full border backdrop-blur-sm"
                   style={{ color: ACCENT, backgroundColor: 'rgba(12,110,114,0.1)', borderColor: 'rgba(12,110,114,0.25)' }}>
                   <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ backgroundColor: ACCENT }} />
-                  Now Open to Optometrists
+                  India's Largest Optometry &amp; Vision Science Platform
                 </div>
               </motion.div>
 
               <h1 className="text-indriya-text dark:text-indriya-darkText leading-[0.94] tracking-[-0.04em] mb-8"
-                style={{ fontFamily: "'DM Serif Display', 'Georgia', serif", fontSize: 'clamp(52px, 7.5vw, 110px)', fontWeight: 400 }}>
-                {['See', 'Further.', 'Lead.'].map((word, i) => (
+                style={{ fontFamily: "'DM Serif Display', 'Georgia', serif", fontSize: 'clamp(38px, 5.4vw, 78px)', fontWeight: 400 }}>
+                {['See Deeper.', 'Learn Smarter.', 'Lead Eye Care.'].map((word, i) => (
                   <span key={word} className="block overflow-hidden">
                     <motion.span
                       className="inline-block relative"
@@ -571,9 +657,9 @@ export default function Home() {
                       transition={{ duration: 0.95, delay: 0.35 + i * 0.13, ease: [0.16, 1, 0.3, 1] }}
                       style={i === 2 ? { color: ACCENT, fontStyle: 'italic' } : {}}
                     >
-                      {word === 'Further.' ? (
+                      {word === 'See Deeper.' ? (
                         <span className="relative inline-block">
-                          Further
+                          See Deeper
                           <motion.span className="absolute bottom-1 left-0 h-[3px] rounded-full" style={{ backgroundColor: ACCENT }}
                             initial={reduce ? false : { width: 0 }} animate={reduce ? false : { width: '100%' }}
                             transition={{ duration: 0.7, delay: 1.2, ease: [0.16, 1, 0.3, 1] }} />
@@ -586,17 +672,18 @@ export default function Home() {
               </h1>
 
               <motion.p variants={heroItem} className="text-[16px] leading-[1.85] text-indriya-muted dark:text-indriya-darkMuted max-w-[420px] mb-10">
-                India's dedicated research and learning home for optometrists and students who refuse to stop growing.
+                IndriyaX helps optometrists, ophthalmologists, vision scientists and students transform
+                research into clinical practice through evidence-based education.
               </motion.p>
 
               <motion.div variants={heroItem} className="flex items-center gap-5 flex-wrap">
-                <MagneticBtn to="/posts"
+                <MagneticBtn to="/register"
                   className="inline-flex items-center gap-2.5 text-white text-[13px] font-bold tracking-[0.04em] px-7 py-3.5 rounded-full transition-opacity hover:opacity-90"
                   style={{ backgroundColor: ACCENT, boxShadow: '0 0 0 1px rgba(12,110,114,0.3), 0 8px 32px rgba(12,110,114,0.28)' }}>
-                  Join the Platform <ArrowRight size={14} strokeWidth={2.5} />
+                  Start Learning Free <ArrowRight size={14} strokeWidth={2.5} />
                 </MagneticBtn>
-                <Link to="/about" className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-indriya-muted dark:text-indriya-darkMuted hover:text-[#0C6E72] transition-colors group">
-                  Our story <ArrowUpRight size={13} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                <Link to="/posts" className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-indriya-muted dark:text-indriya-darkMuted hover:text-[#0C6E72] transition-colors group">
+                  Explore Articles <ArrowUpRight size={13} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
                 </Link>
               </motion.div>
 
@@ -617,9 +704,9 @@ export default function Home() {
             >
               <div className="grid grid-cols-3 gap-3 sm:gap-4">
                 {[
-                  { n: 10, suffix: 'K+', l: 'Members', sub: 'Active this month' },
-                  { n: 500, suffix: '+', l: 'Articles', sub: 'Expert authored' },
-                  { n: 120, suffix: '+', l: 'Webinars', sub: 'On demand' },
+                  { n: 1000, suffix: '+', l: 'Professionals', sub: 'Registered eye care' },
+                  { n: 200, suffix: '+', l: 'Articles', sub: 'Clinical & research' },
+                  { n: 100, suffix: '+', l: 'Webinars', sub: 'Live & on-demand' },
                 ].map(({ n, suffix, l, sub }) => (
                   <div key={l} className="rounded-[16px] p-4 border border-indriya-border dark:border-indriya-darkBorder bg-indriya-card/90 dark:bg-indriya-darkCard/90 backdrop-blur-sm">
                     <p className="text-indriya-text dark:text-indriya-darkText leading-none mb-1 tracking-tight"
@@ -634,7 +721,9 @@ export default function Home() {
 
               <TiltCard className="group relative rounded-[20px] overflow-hidden block" style={{ aspectRatio: '16/9' }}>
                 <Link to="/posts" className="block w-full h-full">
-                  <img src="https://images.unsplash.com/photo-1559757148-5c350d0d3c56?auto=format&fit=crop&w=800&q=80" alt="Eye research"
+                  <img src="https://images.unsplash.com/photo-1559757148-5c350d0d3c56?auto=format&fit=crop&w=800&q=80"
+                    alt="OCT retinal scan used in vision science research"
+                    loading="eager" fetchPriority="high" decoding="async" width="800" height="450"
                     className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" style={{ objectPosition: 'center 30%' }} />
                   <div className="absolute inset-0" style={{ background: 'linear-gradient(to top, rgba(4,10,12,0.85) 0%, rgba(4,10,12,0.2) 50%, transparent 100%)' }} />
                   <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
@@ -687,7 +776,7 @@ export default function Home() {
       <section className="w-full border-b border-indriya-border dark:border-indriya-darkBorder">
         <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-16 py-16 lg:py-24">
           <div className="flex items-center gap-6 mb-12">
-            <p className="text-[10px] font-black tracking-[0.18em] uppercase text-indriya-muted dark:text-indriya-darkMuted flex-shrink-0">See deeper</p>
+            <h2 className="text-[10px] font-black tracking-[0.18em] uppercase text-indriya-muted dark:text-indriya-darkMuted flex-shrink-0">See Deeper</h2>
             <div className="flex-1"><SpectrumRule /></div>
             <span className="text-[10px] font-black tracking-[0.1em] uppercase text-indriya-muted dark:text-indriya-darkMuted flex-shrink-0 flex items-center gap-1.5">
               <Layers size={12} /> Cross-section
@@ -697,11 +786,13 @@ export default function Home() {
             <div className="lg:pr-12 pb-8 lg:pb-0">
               <h2 className="text-indriya-text dark:text-indriya-darkText leading-[1.08] tracking-[-0.03em] mb-5"
                 style={{ fontFamily: "'DM Serif Display', serif", fontSize: 'clamp(30px, 4vw, 52px)', fontWeight: 400 }}>
-                <SplitWords text="Knowledge, layer by layer." />
+                <SplitWords text="Vision Science, Layer by Layer." />
               </h2>
               <p className="text-[15px] text-indriya-muted dark:text-indriya-darkMuted leading-[1.8] max-w-[420px]">
-                Like an OCT scan resolves the retina into seven distinct layers, IndriyaX resolves the
-                profession into the depth you actually practice in — clinical, research, and innovation, in focus.
+                Just as OCT reveals every retinal layer with remarkable precision, IndriyaX organizes
+                optometry and vision science into specialized learning pathways. From clinical diagnosis
+                and contact lenses to myopia management, retinal diseases, AI, and research methodology —
+                every topic is structured for practical learning.
               </p>
             </div>
             <div className="hidden lg:block w-[1px] bg-indriya-border dark:bg-indriya-darkBorder self-stretch" />
@@ -721,7 +812,7 @@ export default function Home() {
       <section className="w-full border-b border-indriya-border dark:border-indriya-darkBorder">
         <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-16">
           <div className="flex items-center gap-6 py-8 border-b border-indriya-border dark:border-indriya-darkBorder">
-            <p className="text-[10px] font-black tracking-[0.18em] uppercase text-indriya-muted dark:text-indriya-darkMuted flex-shrink-0">What you'll gain</p>
+            <h2 className="text-[10px] font-black tracking-[0.18em] uppercase text-indriya-muted dark:text-indriya-darkMuted flex-shrink-0">What You&apos;ll Gain</h2>
             <div className="flex-1"><SpectrumRule /></div>
             <span className="text-[10px] font-black tracking-[0.1em] uppercase text-indriya-muted dark:text-indriya-darkMuted flex-shrink-0">6 Disciplines</span>
           </div>
@@ -732,15 +823,16 @@ export default function Home() {
                 <div className="w-10 h-10 rounded-[12px] flex items-center justify-center mb-8" style={{ backgroundColor: 'rgba(12,110,114,0.1)' }}>
                   <Eye size={18} style={{ color: ACCENT }} />
                 </div>
-                <blockquote className="text-indriya-text dark:text-indriya-darkText leading-[1.2] mb-6 tracking-[-0.025em]"
+                <h2 className="text-indriya-text dark:text-indriya-darkText leading-[1.2] mb-6 tracking-[-0.025em]"
                   style={{ fontFamily: "'DM Serif Display', serif", fontSize: 'clamp(26px, 3vw, 38px)', fontWeight: 400 }}>
-                  "Everything you need to excel in eye care — in one place."
-                </blockquote>
+                  Everything an Eye Care Professional Needs to Stay Ahead
+                </h2>
                 <p className="text-[14px] text-indriya-muted dark:text-indriya-darkMuted leading-[1.75] mb-8">
-                  Curated for clinical excellence, research depth, and real-world application at every stage of your career.
+                  Clinical skills. Research updates. Evidence-based practice. Expert webinars. Career growth.
+                  All in one platform.
                 </p>
                 <Link to="/posts" className="inline-flex items-center gap-2 text-[13px] font-bold group" style={{ color: ACCENT }}>
-                  Explore the platform <ArrowRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
+                  Explore clinical articles <ArrowRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
                 </Link>
               </motion.div>
             </div>
@@ -778,15 +870,15 @@ export default function Home() {
       <section className="w-full border-b border-indriya-border dark:border-indriya-darkBorder">
         <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-16 py-16 lg:py-20">
           <div className="flex items-center gap-6 mb-12 lg:mb-14">
-            <p className="text-[10px] font-black tracking-[0.18em] uppercase text-indriya-muted dark:text-indriya-darkMuted flex-shrink-0">Who joins</p>
+            <h2 className="text-[10px] font-black tracking-[0.18em] uppercase text-indriya-muted dark:text-indriya-darkMuted flex-shrink-0">Who Joins IndriyaX</h2>
             <div className="flex-1"><SpectrumRule /></div>
           </div>
           <div className="grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-indriya-border dark:divide-indriya-darkBorder border border-indriya-border dark:border-indriya-darkBorder rounded-[24px] overflow-hidden">
             {[
-              { label: 'Optometry\nStudents', sub: 'Build clinical confidence from day one', n: 6, suffix: 'K+', icon: BookOpen },
-              { label: 'Practicing\nOptometrists', sub: 'Stay updated, stay ahead of the curve', n: 3, suffix: 'K+', icon: Microscope },
-              { label: 'Researchers &\nAcademicians', sub: 'Collaborate and contribute to the field', n: 800, suffix: '+', icon: TrendingUp },
-              { label: 'Healthcare\nProfessionals', sub: 'Multidisciplinary vision care community', n: 400, suffix: '+', icon: Users },
+              { label: 'Optometry\nStudents', sub: 'Build strong clinical foundations with evidence-based education.', icon: BookOpen },
+              { label: 'Practicing\nOptometrists', sub: 'Stay updated with modern diagnostics and treatment strategies.', icon: Microscope },
+              { label: 'Ophthalmologists', sub: 'Access concise research reviews and interdisciplinary clinical insights.', icon: Stethoscope },
+              { label: 'Vision Scientists\n& Researchers', sub: 'Discover current publications, research tools, and collaboration opportunities.', icon: FlaskConical },
             ].map((a, i) => {
               const Icon = a.icon;
               return (
@@ -798,7 +890,6 @@ export default function Home() {
                     <div className="w-10 h-10 rounded-[12px] flex items-center justify-center group-hover:scale-105 transition-transform duration-300" style={{ backgroundColor: 'rgba(12,110,114,0.08)' }}>
                       <Icon size={18} style={{ color: ACCENT }} />
                     </div>
-                    <span className="text-[13px] font-black tracking-tight" style={{ color: 'rgba(12,110,114,0.5)', fontFamily: "'DM Serif Display', serif" }}><CountUp value={a.n} suffix={a.suffix} /></span>
                   </div>
                   <div>
                     <h3 className="text-[14px] font-bold text-indriya-text dark:text-indriya-darkText leading-snug mb-1.5 whitespace-pre-line">{a.label}</h3>
@@ -815,7 +906,7 @@ export default function Home() {
       <section className="w-full border-b border-indriya-border dark:border-indriya-darkBorder overflow-hidden">
         <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-16 py-16 lg:py-24">
           <div className="flex items-center gap-6 mb-14">
-            <p className="text-[10px] font-black tracking-[0.18em] uppercase text-indriya-muted dark:text-indriya-darkMuted flex-shrink-0">How it works</p>
+            <h2 className="text-[10px] font-black tracking-[0.18em] uppercase text-indriya-muted dark:text-indriya-darkMuted flex-shrink-0">How It Works</h2>
             <div className="flex-1"><SpectrumRule /></div>
             <span className="text-[10px] font-black tracking-[0.1em] uppercase text-indriya-muted dark:text-indriya-darkMuted flex-shrink-0">4 Steps</span>
           </div>
@@ -848,10 +939,14 @@ export default function Home() {
       <section className="w-full border-b border-indriya-border dark:border-indriya-darkBorder relative overflow-hidden">
         <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-16 py-16 lg:py-24">
           <div className="flex items-center gap-6 mb-14">
-            <p className="text-[10px] font-black tracking-[0.18em] uppercase text-indriya-muted dark:text-indriya-darkMuted flex-shrink-0">From the community</p>
+            <h2 className="text-[10px] font-black tracking-[0.18em] uppercase text-indriya-muted dark:text-indriya-darkMuted flex-shrink-0">Trusted by India&apos;s Eye Care Community</h2>
             <div className="flex-1"><SpectrumRule /></div>
             <span className="text-[10px] font-black tracking-[0.1em] uppercase text-indriya-muted dark:text-indriya-darkMuted flex-shrink-0 flex items-center gap-1.5"><Award size={12} /> Trusted</span>
           </div>
+
+          <p className="text-[15px] text-indriya-muted dark:text-indriya-darkMuted leading-[1.75] max-w-[560px] mb-12 -mt-6">
+            Join thousands of optometrists, ophthalmologists, researchers, educators, and students learning together.
+          </p>
 
           <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-10 lg:gap-16 items-center">
             {/* Rotating quote */}
@@ -905,7 +1000,7 @@ export default function Home() {
         <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-16 py-16 lg:py-20">
           <div className="flex items-center justify-between gap-6 mb-12 lg:mb-14 flex-wrap">
             <div className="flex items-center gap-6 flex-1 min-w-[200px]">
-              <p className="text-[10px] font-black tracking-[0.18em] uppercase text-indriya-muted dark:text-indriya-darkMuted flex-shrink-0">Featured stories</p>
+              <h2 className="text-[10px] font-black tracking-[0.18em] uppercase text-indriya-muted dark:text-indriya-darkMuted flex-shrink-0">Latest Evidence-Based Articles</h2>
               <div className="flex-1"><SpectrumRule /></div>
             </div>
             <Link to="/posts" className="inline-flex items-center gap-1.5 text-[12px] font-bold text-indriya-muted dark:text-indriya-darkMuted hover:text-[#0C6E72] transition-colors group flex-shrink-0">
@@ -919,7 +1014,7 @@ export default function Home() {
                 transition={{ duration: 0.75, delay: i * 0.08, ease: [0.16, 1, 0.3, 1] }}>
                 <Link to="/posts" className="block group">
                   <div className="relative overflow-hidden rounded-[20px] mb-4" style={{ aspectRatio: '16/10' }}>
-                    <img src={a.img} alt={a.title} className="w-full h-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.06]" />
+                    <img src={a.img} alt={a.alt || a.title} loading="lazy" decoding="async" width="900" height="563" className="w-full h-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.06]" />
                     <div className="absolute inset-0 transition-opacity duration-300" style={{ background: 'linear-gradient(to top, rgba(5,10,12,0.55) 0%, transparent 60%)' }} />
                     <div className="absolute inset-0 overflow-hidden opacity-0 group-hover:opacity-100 transition-opacity duration-300">
                       <div className="oct-sweep absolute left-0 right-0 h-[2px]" style={{ background: `linear-gradient(90deg, transparent, ${ACCENT}, transparent)` }} />
@@ -942,7 +1037,7 @@ export default function Home() {
         <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-16 py-16 lg:py-24">
           <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-10 lg:gap-16">
             <div>
-              <p className="text-[10px] font-black tracking-[0.18em] uppercase text-indriya-muted dark:text-indriya-darkMuted mb-5">Questions</p>
+              <h2 className="text-[10px] font-black tracking-[0.18em] uppercase text-indriya-muted dark:text-indriya-darkMuted mb-5">Frequently Asked Questions</h2>
               <h2 className="text-indriya-text dark:text-indriya-darkText leading-[1.1] tracking-[-0.03em] mb-4"
                 style={{ fontFamily: "'DM Serif Display', serif", fontSize: 'clamp(28px, 3.5vw, 44px)', fontWeight: 400 }}>
                 Everything you<br />want to know.
@@ -992,20 +1087,21 @@ export default function Home() {
           <motion.div initial={{ opacity: 0, y: 28 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}>
             <p className="text-[10px] font-black tracking-[0.18em] uppercase mb-6" style={{ color: ACCENT_LIGHT }}>Join the community</p>
             <h2 className="text-white leading-[1.05] tracking-[-0.035em] mb-6 mx-auto"
-              style={{ fontFamily: "'DM Serif Display', serif", fontSize: 'clamp(38px, 6vw, 84px)', fontWeight: 400, maxWidth: '820px' }}>
-              Ready to grow with<br />every blink?
+              style={{ fontFamily: "'DM Serif Display', serif", fontSize: 'clamp(30px, 4.4vw, 60px)', fontWeight: 400, maxWidth: '900px' }}>
+              Become Part of India&apos;s Fastest Growing Eye Care Community
             </h2>
             <p className="text-white/50 text-[16px] leading-[1.75] mb-12 mx-auto max-w-[480px]">
-              Connect, learn, and elevate your practice alongside thousands of eye care professionals across India.
+              Connect with thousands of professionals, access expert knowledge, and accelerate your
+              clinical and research journey.
             </p>
             <div className="flex items-center justify-center gap-4 flex-wrap">
-              <MagneticBtn to="/posts"
+              <MagneticBtn to="/register"
                 className="inline-flex items-center gap-2.5 text-white text-[14px] font-bold px-8 py-4 rounded-full transition-all hover:opacity-90"
                 style={{ backgroundColor: ACCENT, boxShadow: '0 0 0 1px rgba(12,110,114,0.4), 0 12px 40px rgba(12,110,114,0.35)' }}>
-                Get Started Free <ArrowRight size={15} strokeWidth={2.5} />
+                Start Learning Free <ArrowRight size={15} strokeWidth={2.5} />
               </MagneticBtn>
-              <Link to="/about" className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-white/60 hover:text-white/90 transition-colors group">
-                Learn more about us <ArrowUpRight size={13} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+              <Link to="/posts" className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-white/60 hover:text-white/90 transition-colors group">
+                Explore Vision Science <ArrowUpRight size={13} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
               </Link>
             </div>
           </motion.div>

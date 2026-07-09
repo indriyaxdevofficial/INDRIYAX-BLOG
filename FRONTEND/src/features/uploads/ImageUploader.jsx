@@ -58,7 +58,11 @@ export default function ImageUploader({
     const t = toast.loading('Uploading image…');
     try {
       const url = await uploadService.uploadImage(file, folder);
-      if (!url) throw new Error('Upload did not return a URL.');
+      // uploadService already guarantees a valid http(s) string or throws,
+      // but guard again so a bad value can never reach the parent form.
+      if (typeof url !== 'string' || !url) {
+        throw new Error('Upload did not return a URL.');
+      }
       setPreviewUrl(url);
       toast.success('Image uploaded successfully.', { id: t });
       onUploadSuccess?.(url);

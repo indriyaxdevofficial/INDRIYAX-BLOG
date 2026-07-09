@@ -13,6 +13,7 @@ import {
   Users,
   CheckCircle,
   Activity,
+  GraduationCap,
 } from "lucide-react";
 import {
   AreaChart,
@@ -25,6 +26,7 @@ import {
 } from "recharts";
 import { eventsService } from "../events/eventsService";
 import { postsService } from "../posts/postsService";
+import { coursesService } from "../courses/coursesService";
 import { dashboardService } from "./dashboardService";
 import BrandLoader from "../../utils/BrandLoader";
 import { getErrorMessage } from "../../utils/apiMessage";
@@ -59,7 +61,10 @@ export default function Dashboard() {
   const [stats, setStats] = useState({
     overview: {
       totalEarnings: 0,
+      eventEarnings: 0,
+      courseEarnings: 0,
       totalEventsConducted: 0,
+      totalCourses: 0,
       totalUsers: 0,
       totalSuccessfulEnrollments: 0,
     },
@@ -68,20 +73,26 @@ export default function Dashboard() {
 
   const [events, setEvents] = useState([]);
   const [posts, setPosts] = useState([]);
+  const [courses, setCourses] = useState([]);
 
   const fetchData = async () => {
     setIsLoading(true);
     try {
-      const [eventsData, postsData, statsData] = await Promise.all([
+      const [eventsData, postsData, coursesData, statsData] = await Promise.all([
         eventsService.getAllEvents().catch(() => []),
         postsService.getAllPosts().catch(() => []),
+        coursesService.getAllCourses().catch(() => []),
         dashboardService.getOverallStats().catch(() => ({
-          overview: { totalEarnings: 0, totalEventsConducted: 0, totalUsers: 0, totalSuccessfulEnrollments: 0 },
+          overview: {
+            totalEarnings: 0, eventEarnings: 0, courseEarnings: 0,
+            totalEventsConducted: 0, totalCourses: 0, totalUsers: 0, totalSuccessfulEnrollments: 0,
+          },
           engagementChart: [],
         })),
       ]);
       setEvents(Array.isArray(eventsData) ? eventsData : []);
       setPosts(Array.isArray(postsData) ? postsData : []);
+      setCourses(Array.isArray(coursesData) ? coursesData : []);
       setStats(statsData);
     } catch {
       toast.error(getErrorMessage(undefined, "Failed to load dashboard data."));
@@ -116,11 +127,24 @@ export default function Dashboard() {
     }
   };
 
+  const handleDeleteCourse = async (id) => {
+    if (!window.confirm("Delete this course? If it has payment records, deactivate it instead.")) return;
+    try {
+      const res = await coursesService.deleteCourse(id);
+      toast.success(res?.message || "Course deleted.");
+      fetchData();
+    } catch (e) {
+      // 409 → course has payments; backend message explains to deactivate instead
+      toast.error(getErrorMessage(e, "Failed to delete course."));
+    }
+  };
+
   if (isLoading) return <BrandLoader label="Loading dashboard…" />;
 
   const tabs = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
     { id: "events", label: "Events", icon: CalendarIcon },
+    { id: "courses", label: "Courses", icon: GraduationCap },
     { id: "posts", label: "Posts", icon: FileText },
   ];
 
@@ -177,6 +201,7 @@ export default function Dashboard() {
               {
                 label: "Total Revenue",
                 value: `₹${new Intl.NumberFormat("en-IN").format(stats.overview.totalEarnings)}`,
+                sub: `Events ₹${new Intl.NumberFormat("en-IN").format(stats.overview.eventEarnings || 0)} · Courses ₹${new Intl.NumberFormat("en-IN").format(stats.overview.courseEarnings || 0)}`,
                 icon: IndianRupee,
                 color: "#059669",
                 bg: "rgba(16,185,129,0.1)",
@@ -196,19 +221,19 @@ export default function Dashboard() {
                 bg: "rgba(8,145,178,0.1)",
               },
               {
-                label: "Events Conducted",
-                value: stats.overview.totalEventsConducted,
-                icon: CalendarIcon,
+                label: "Events · Courses",
+                value: `${stats.overview.totalEventsConducted} · ${stats.overview.totalCourses || 0}`,
+                icon: GraduationCap,
                 color: "#7c3aed",
                 bg: "rgba(124,58,237,0.1)",
               },
-            ].map(({ label, value, icon: Icon, color, bg }) => (
+            ].map(({ label, value, sub, icon: Icon, color, bg }) => (
               <div
                 key={label}
                 className="bg-indriya-card dark:bg-indriya-darkCard border border-indriya-border dark:border-indriya-darkBorder rounded-[20px] p-5 sm:p-6 flex items-center justify-between transition-all duration-300 hover:-translate-y-0.5"
                 style={{ boxShadow: "0 2px 12px rgba(0,0,0,0.04)" }}
               >
-                <div>
+                <div className="min-w-0">
                   <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-indriya-muted dark:text-indriya-darkMuted mb-2">
                     {label}
                   </p>
@@ -218,6 +243,9 @@ export default function Dashboard() {
                   >
                     {value}
                   </p>
+                  {sub && (
+                    <p className="text-[10px] text-indriya-muted dark:text-indriya-darkMuted mt-2 truncate">{sub}</p>
+                  )}
                 </div>
                 <div
                   className="w-12 h-12 rounded-[14px] flex items-center justify-center shrink-0"
@@ -486,7 +514,195 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* ── TAB 3: POSTS ── */}
+      {/* ── TAB 3: COURSES ── */}
+      {activeTab === "courses" && (
+        <div
+          className="bg-indriya-card dark:bg-indriya-darkCard border border-indriya-border dark:border-indriya-darkBorder rounded-[20px] overflow-hidden flex flex-col animate-in slide-in-from-bottom-2 duration-300"
+          style={{ boxShadow: "0 2px 16px rgba(0,0,0,0.05)" }}
+        >
+          <div className="px-6 py-4 border-b border-indriya-border dark:border-indriya-darkBorder flex items-center justify-between">
+            <h2 className="text-[15px] font-bold text-indriya-text dark:text-indriya-darkText">
+              Course Catalog
+            </h2>
+            <Link
+              to="/courses/create"
+              className="flex items-center gap-1.5 text-white px-4 py-2 rounded-full text-[13px] font-bold transition-all hover:scale-[0.97]"
+              style={{ backgroundColor: ACCENT, boxShadow: "0 4px 16px rgba(12,110,114,0.25)" }}
+            >
+              <Plus size={14} /> New Course
+            </Link>
+          </div>
+
+          {/* Desktop: table */}
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full text-left text-[13px]">
+              <thead>
+                <tr className="border-b border-indriya-border dark:border-indriya-darkBorder bg-indriya-secondary/40 dark:bg-indriya-darkSecondary/40">
+                  {["Course", "Price", "Status", ""].map((h) => (
+                    <th
+                      key={h}
+                      className={`px-6 py-4 font-bold text-[11px] uppercase tracking-[0.08em] text-indriya-muted dark:text-indriya-darkMuted ${h === "" ? "text-right" : ""}`}
+                    >
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-indriya-border dark:divide-indriya-darkBorder">
+                {courses.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="px-6 py-14 text-center">
+                      <div
+                        className="w-12 h-12 rounded-full mx-auto mb-3 flex items-center justify-center"
+                        style={{ backgroundColor: "rgba(12,110,114,0.08)" }}
+                      >
+                        <GraduationCap size={22} style={{ color: ACCENT }} />
+                      </div>
+                      <p className="text-[13px] font-semibold text-indriya-text dark:text-indriya-darkText mb-1">
+                        No courses yet
+                      </p>
+                      <p className="text-[12px] text-indriya-muted dark:text-indriya-darkMuted">
+                        Create your first course to get started.
+                      </p>
+                    </td>
+                  </tr>
+                ) : (
+                  courses.map((course) => (
+                    <tr key={course.id} className="hover:bg-indriya-secondary dark:hover:bg-indriya-darkSecondary transition-colors">
+                      <td className="px-6 py-4 font-semibold text-indriya-text dark:text-indriya-darkText max-w-[280px]">
+                        <p className="truncate">{course.title}</p>
+                        {course.category && (
+                          <p className="text-[11px] font-normal text-indriya-muted dark:text-indriya-darkMuted truncate">{course.category}</p>
+                        )}
+                      </td>
+                      <td className="px-6 py-4 text-indriya-muted dark:text-indriya-darkMuted">
+                        {course.isFree ? (
+                          <span className="font-bold" style={{ color: "#059669" }}>Free</span>
+                        ) : (
+                          <span className="inline-flex items-center gap-0.5 font-semibold text-indriya-text dark:text-indriya-darkText">
+                            <IndianRupee size={12} />{course.price}
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {course.isPublished ? (
+                            <span className="px-2.5 py-1 text-[11px] font-bold rounded-full" style={{ backgroundColor: "rgba(16,185,129,0.1)", color: "#059669" }}>Published</span>
+                          ) : (
+                            <span className="px-2.5 py-1 text-[11px] font-bold rounded-full" style={{ backgroundColor: "rgba(217,119,6,0.1)", color: "#d97706" }}>Draft</span>
+                          )}
+                          {course.isActive === false && (
+                            <span className="px-2.5 py-1 text-[11px] font-bold rounded-full" style={{ backgroundColor: "rgba(120,120,120,0.12)", color: "#888" }}>Inactive</span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <Link
+                            to={`/dashboard/courses/${course.id}`}
+                            className="p-2 rounded-lg text-indriya-muted hover:bg-indriya-secondary dark:hover:bg-indriya-darkSecondary transition-colors"
+                            onMouseEnter={e => (e.currentTarget.style.color = ACCENT)}
+                            onMouseLeave={e => (e.currentTarget.style.color = "")}
+                            title="Manage enrollments"
+                          >
+                            <Eye size={16} />
+                          </Link>
+                          <Link
+                            to={`/courses/${course.slug}/edit`}
+                            className="p-2 rounded-lg transition-colors"
+                            style={{ color: "#d97706", backgroundColor: "rgba(217,119,6,0.08)" }}
+                            title="Edit course"
+                          >
+                            <Edit size={16} />
+                          </Link>
+                          <button
+                            onClick={() => handleDeleteCourse(course.id)}
+                            className="p-2 rounded-lg transition-colors"
+                            style={{ color: "#ef4444", backgroundColor: "rgba(239,68,68,0.08)" }}
+                            title="Delete"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Mobile: course cards */}
+          <div className="md:hidden">
+            {courses.length === 0 ? (
+              <div className="px-6 py-14 text-center">
+                <div
+                  className="w-12 h-12 rounded-full mx-auto mb-3 flex items-center justify-center"
+                  style={{ backgroundColor: "rgba(12,110,114,0.08)" }}
+                >
+                  <GraduationCap size={22} style={{ color: ACCENT }} />
+                </div>
+                <p className="text-[13px] font-semibold text-indriya-text dark:text-indriya-darkText mb-1">
+                  No courses yet
+                </p>
+                <p className="text-[12px] text-indriya-muted dark:text-indriya-darkMuted">
+                  Create your first course to get started.
+                </p>
+              </div>
+            ) : (
+              <div className="divide-y divide-indriya-border dark:divide-indriya-darkBorder">
+                {courses.map((course) => (
+                  <div key={course.id} className="p-4">
+                    <div className="flex items-start justify-between gap-3 mb-3">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-indriya-text dark:text-indriya-darkText text-[14px] mb-1 leading-snug">
+                          {course.title}
+                        </p>
+                        <p className="text-[12px] text-indriya-muted dark:text-indriya-darkMuted">
+                          {course.isFree ? "Free" : `₹${course.price}`}
+                          {course.category ? ` · ${course.category}` : ""}
+                        </p>
+                      </div>
+                      <span
+                        className="flex-shrink-0 px-2.5 py-1 text-[10px] font-bold rounded-full"
+                        style={course.isPublished
+                          ? { backgroundColor: "rgba(16,185,129,0.1)", color: "#059669" }
+                          : { backgroundColor: "rgba(217,119,6,0.1)", color: "#d97706" }}
+                      >
+                        {course.isPublished ? "Published" : "Draft"}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Link
+                        to={`/dashboard/courses/${course.id}`}
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-[12px] font-bold text-indriya-text dark:text-indriya-darkText bg-indriya-secondary dark:bg-indriya-darkSecondary transition-colors"
+                      >
+                        <Eye size={14} /> Manage
+                      </Link>
+                      <Link
+                        to={`/courses/${course.slug}/edit`}
+                        className="p-2.5 rounded-lg transition-colors"
+                        style={{ color: "#d97706", backgroundColor: "rgba(217,119,6,0.08)" }}
+                      >
+                        <Edit size={16} />
+                      </Link>
+                      <button
+                        onClick={() => handleDeleteCourse(course.id)}
+                        className="p-2.5 rounded-lg transition-colors"
+                        style={{ color: "#ef4444", backgroundColor: "rgba(239,68,68,0.08)" }}
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ── TAB 4: POSTS ── */}
       {activeTab === "posts" && (
         <div
           className="bg-indriya-card dark:bg-indriya-darkCard border border-indriya-border dark:border-indriya-darkBorder rounded-[20px] overflow-hidden flex flex-col animate-in slide-in-from-bottom-2 duration-300"

@@ -2,7 +2,9 @@
 
 > All responses follow the [Standard Response Envelope](./Standard_Response_Envelope.md). Possible error codes: `400`, `401`, `403`, `404`, `409`, `429`, `500`.
 
-This module implements a **manual UPI payment + verification** flow. See [Manual Payment & Verification Flow](./payment_flow_docs.md) for the end-to-end sequence and state machine.
+This module handles the **paid** enrollment path — a manual UPI payment + verification flow, shared by **both Events and Courses**. Free enrollment is separate and instant; see [Enrollments](./enrollment_docs.md).
+
+> **Contact info now lives on the enrollment.** `contactEmail` and `whatsappNumber` are still collected here, but they are stored on the **enrollment record**, not the payment (so free and paid enrollments carry contact info uniformly). The payment row no longer holds them.
 
 ---
 
@@ -17,7 +19,7 @@ This module implements a **manual UPI payment + verification** flow. See [Manual
 | **Status**     | `201 Created`                 |
 | **Rate limit** | 10 requests / minute / user   |
 
-Creates a `PENDING` payment **and** a `PENDING` enrollment **atomically** — both succeed or neither does.
+Creates a `PENDING` payment **and** a `PENDING` enrollment **atomically**. Targets an event or course via `eventId` / `courseId`.
 
 #### Request Payload
 
@@ -26,45 +28,50 @@ Creates a `PENDING` payment **and** a `PENDING` enrollment **atomically** — bo
   "eventId": "cuid-of-event",
   "amount": 500,
   "utr": "ABCD12345678",
-  "screenshotUrl": "https://..."
+  "screenshotUrl": "https://...",
+  "contactEmail": "user@example.com",
+  "whatsappNumber": "9876543210"
 }
 ```
 
+> For a **course** payment, send `courseId` instead of `eventId`.
+
 #### Payload Fields
 
-| Field           | Type     | Required | Rules                                                                              |
-|-----------------|----------|----------|------------------------------------------------------------------------------------|
-| `eventId`       | `string` | Yes      | CUID of the event being enrolled in                                                |
-| `amount`        | `number` | Yes      | Integer; must be **≥** the event's `price`                                          |
-| `utr`           | `string` | Yes      | 12–22 alphanumeric chars. **Normalized to uppercase** and must be **globally unique** |
-| `screenshotUrl` | `string` | Yes      | Valid URL of the payment-confirmation screenshot (the admin's proof during review)  |
+| Field            | Type     | Required | Rules                                                                              |
+|------------------|----------|----------|------------------------------------------------------------------------------------|
+| `eventId`        | `string` | One of   | CUID of the event. **Exactly one** of `eventId` / `courseId`                        |
+| `courseId`       | `string` | One of   | CUID of the course. **Exactly one** of `eventId` / `courseId`                       |
+| `amount`         | `number` | Yes      | Integer; must be **≥** the resource `price`                                         |
+| `utr`            | `string` | Yes      | 12–22 alphanumeric chars. Normalized to uppercase; **globally unique**              |
+| `screenshotUrl`  | `string` | Yes      | Valid URL of the payment screenshot                                                |
+| `contactEmail`   | `string` | Yes      | Valid email. Stored (lowercased) **on the enrollment** for manual notification      |
+| `whatsappNumber` | `string` | Yes      | Valid 10-digit Indian mobile (optional `+91`, normalized). Stored on the enrollment |
 
-> **`screenshotUrl` is required.** Upload the screenshot first via `POST /api/v1/uploads/image`, then submit its returned URL here.
-> **Unknown fields are rejected** with `400`.
+> `contactEmail` / `whatsappNumber` are mandatory. Exactly one of `eventId` / `courseId` (both/neither → `400`). Unknown fields rejected.
 
 #### Business Validation Rules
 
-| Rule                            | Failure              | Code  | `message`                                                                |
-|---------------------------------|----------------------|-------|--------------------------------------------------------------------------|
-| Event must exist and be active  | —                    | `404` | `Event not found or is no longer active.`                                |
-| Event must be paid              | `isFree: true`       | `400` | `This is a free event. No payment is required.`                          |
-| No underpaying                  | `amount < price`     | `400` | `The payment amount (X) is less than the required event price (Y).`      |
-| UTR must be unused              | reused UTR           | `409` | `This UTR / transaction reference has already been used.`                |
+| Rule                              | Failure              | Code  | `message`                                                                |
+|-----------------------------------|----------------------|-------|--------------------------------------------------------------------------|
+| Event must exist and be active    | —                    | `404` | `Event not found or is no longer active.`                                |
+| Course must exist, active & published | —                | `404` | `Course not found or is not available.`                                  |
+| Resource must be paid             | `isFree: true`       | `400` | `This is a free event/course. No payment is required.`                   |
+| No underpaying                    | `amount < price`     | `400` | `The payment amount (X) is less than the required event/course price (Y).` |
+| UTR must be unused                | reused UTR           | `409` | `This UTR / transaction reference has already been used.`                |
 
-> Overpayment (`amount > price`) is **accepted** — the admin verifies the exact figure during review.
+> A **free** resource is rejected here (`400`) — use the [free enrollment](./enrollment_docs.md) endpoint instead. Overpayment (`amount > price`) is accepted; the admin verifies the figure.
 
 #### Enrollment State Rules (Duplicate Handling & Retry)
 
-A user may have at most one enrollment per event. Submission behavior depends on the current enrollment state:
+| Current enrollment | Behavior                                                                        |
+|--------------------|---------------------------------------------------------------------------------|
+| _none_             | New payment + enrollment created → `201`                                         |
+| `REJECTED`         | **Retry** — enrollment reset to `PENDING`, contact info refreshed, new payment → `201` |
+| `PENDING`          | Blocked → `409` `You already have a payment pending verification for this event/course.` |
+| `APPROVED`         | Blocked → `409` `You are already enrolled in this event/course.`                |
 
-| Current enrollment | Behavior                                                                                       |
-|--------------------|------------------------------------------------------------------------------------------------|
-| _none_             | New payment + enrollment created → `201`                                                        |
-| `REJECTED`         | **Retry allowed** — the enrollment is reset to `PENDING` and a **new** payment is created → `201` |
-| `PENDING`          | Blocked → `409` `You already have a payment pending verification for this event.`              |
-| `APPROVED`         | Blocked → `409` `You are already enrolled in this event.`                                       |
-
-> Each retry creates a **new** payment record; the previous `REJECTED` payment is **retained for audit history**. A user whose payment was wrongly rejected can therefore resubmit with a new UTR.
+> Each retry creates a **new** payment row; the previous `REJECTED` payment is kept for audit history.
 
 #### Response
 
@@ -73,18 +80,18 @@ A user may have at most one enrollment per event. Submission behavior depends on
   "success": true,
   "message": "Payment submitted successfully. Your enrollment is pending admin verification.",
   "data": {
-    "payment": { "id": "cuid", "status": "PENDING", "...": "..." },
-    "enrollment": { "id": "cuid", "status": "PENDING", "...": "..." },
+    "payment": { "id": "cuid", "status": "PENDING", "amount": 500, "utr": "ABCD12345678", "...": "..." },
+    "enrollment": { "id": "cuid", "status": "PENDING", "contactEmail": "user@example.com", "whatsappNumber": "9876543210", "...": "..." },
     "retried": false
   }
 }
 ```
 
-| Field        | Type      | Description                                                  |
-|--------------|-----------|-------------------------------------------------------------|
-| `payment`    | `object`  | The created payment record                                  |
-| `enrollment` | `object`  | The created (or recycled) enrollment record                 |
-| `retried`    | `boolean` | `true` if this was a resubmission after a prior rejection   |
+| Field        | Type      | Description                                                          |
+|--------------|-----------|----------------------------------------------------------------------|
+| `payment`    | `object`  | The payment record (amount, utr, screenshot, status — **no contact fields**) |
+| `enrollment` | `object`  | The enrollment record (**carries `contactEmail` / `whatsappNumber`**) |
+| `retried`    | `boolean` | `true` if this was a resubmission after a prior rejection            |
 
 #### Statuses
 
@@ -105,7 +112,7 @@ A user may have at most one enrollment per event. Submission behavior depends on
 | **Access** | Private (`ADMIN` only)               |
 | **Status** | `200 OK`                             |
 
-Approves or rejects a `PENDING` payment and updates the linked enrollment **atomically**. The transition is **guarded at the database level** — a payment that is no longer `PENDING` cannot be re-processed (protects against two admins reviewing the same payment simultaneously).
+Approves or rejects a `PENDING` payment and updates its enrollment **atomically**, with a DB-level guard so a non-`PENDING` payment can't be re-processed. Works for event and course payments.
 
 #### Path Parameters
 
@@ -116,10 +123,7 @@ Approves or rejects a `PENDING` payment and updates the linked enrollment **atom
 #### Request Payload
 
 ```json
-{
-  "status": "SUCCESS",
-  "rejectionReason": ""
-}
+{ "status": "SUCCESS", "rejectionReason": "" }
 ```
 
 #### Payload Fields
@@ -127,9 +131,7 @@ Approves or rejects a `PENDING` payment and updates the linked enrollment **atom
 | Field             | Type     | Required        | Rules                                                              |
 |-------------------|----------|-----------------|-------------------------------------------------------------------|
 | `status`          | `string` | Yes             | `SUCCESS` or `REJECTED`                                            |
-| `rejectionReason` | `string` | If `REJECTED`   | 5–500 chars. **Required** when `status=REJECTED`; ignored otherwise |
-
-> **Note:** if `status` is `REJECTED`, omitting `rejectionReason` (or supplying fewer than 5 chars) returns a `400` validation error. Unknown fields are rejected with `400`.
+| `rejectionReason` | `string` | If `REJECTED`   | 5–500 chars. Required when `status=REJECTED`; ignored otherwise    |
 
 #### Transition Logic
 
@@ -138,7 +140,7 @@ Approves or rejects a `PENDING` payment and updates the linked enrollment **atom
 | `SUCCESS`     | `SUCCESS`       | `APPROVED`         |
 | `REJECTED`    | `REJECTED`      | `REJECTED`         |
 
-The reviewing admin's id is recorded in `reviewedById`, with `reviewedAt` timestamped, for auditing.
+Records `reviewedById` and `reviewedAt`.
 
 #### Errors
 
@@ -156,17 +158,15 @@ The reviewing admin's id is recorded in `reviewedById`, with `reviewedAt` timest
   "message": "Payment has been marked as SUCCESS. Enrollment is now APPROVED.",
   "data": {
     "payment": {
-      "id": "cuid",
-      "status": "SUCCESS",
-      "reviewedById": "admin-uuid",
+      "id": "cuid", "status": "SUCCESS", "reviewedById": "admin-uuid",
       "reviewedAt": "2026-05-23T09:00:00Z",
       "user": { "email": "user@example.com", "fullName": "John Doe" },
       "event": { "title": "React Summit" },
-      "...": "..."
+      "course": null
     },
     "enrollment": { "id": "cuid", "status": "APPROVED", "...": "..." }
   }
 }
 ```
 
-> The success `message` reflects the **actual resulting** statuses (read back from the database), not the requested status.
+> The included `event` / `course` reflects whichever the payment targeted; the other is `null`.

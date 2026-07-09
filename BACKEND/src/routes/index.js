@@ -7,6 +7,8 @@ import postRoutes from '../modules/posts/post.routes.js';
 import uploadRoutes from '../modules/uploads/upload.routes.js';
 import commentRoutes from '../modules/comments/comment.routes.js';
 import dashboardRoutes from '../modules/dashboard/dashboard.routes.js';
+import courseRoutes from '../modules/courses/course.routes.js';
+import enrollmentRoutes from '../modules/enrollments/enrollment.routes.js';
 
 const router = Router();
 
@@ -25,5 +27,8 @@ router.use('/posts', postRoutes);
 router.use('/uploads', uploadRoutes);
 router.use('/comments', commentRoutes);
 router.use('/dashboard', dashboardRoutes);
+router.use('/courses', courseRoutes);
+router.use('/enrollments', enrollmentRoutes);
+
 
 export default router;

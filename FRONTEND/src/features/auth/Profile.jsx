@@ -54,8 +54,13 @@ export default function Profile() {
 
   const [fullName, setFullName] = useState(user?.fullName || '');
   const [avatarUrl, setAvatarUrl] = useState(user?.imageUrl || '');
-  // The photo the profile currently has on the server, to detect changes.
-  const originalAvatar = user?.imageUrl || '';
+
+  // Explicit photo intent. We do NOT infer "remove" from an empty string —
+  // a failed upload would then silently delete the user's saved photo.
+  //   'keep'   -> omit imageUrl from the PATCH
+  //   'set'    -> send imageUrl: <url>
+  //   'remove' -> send imageUrl: null
+  const [photoAction, setPhotoAction] = useState('keep');
 
   const fetchUserEnrollments = async () => {
     try {
@@ -88,9 +93,12 @@ export default function Profile() {
       //   - new non-empty url -> imageUrl: <url>   (set / replace)
       const payload = { fullName: trimmed };
 
-      if (avatarUrl !== originalAvatar) {
-        payload.imageUrl = avatarUrl ? avatarUrl : null; // '' -> null (remove)
+      if (photoAction === 'set' && avatarUrl) {
+        payload.imageUrl = avatarUrl;   // set / replace
+      } else if (photoAction === 'remove') {
+        payload.imageUrl = null;        // remove (server deletes the old file)
       }
+      // 'keep' -> imageUrl omitted entirely
 
       const res = await authService.updateProfile(payload);
       toast.success(getSuccessMessage(res, 'Profile updated successfully.'), { id: t });
@@ -228,7 +236,15 @@ export default function Profile() {
                   label="Profile Picture"
                   folder="avatars"
                   currentImageUrl={avatarUrl}
-                  onUploadSuccess={(url) => setAvatarUrl(url)}
+                  onUploadSuccess={(url) => {
+                    if (url) {
+                      setAvatarUrl(url);
+                      setPhotoAction('set');      // a new photo was uploaded
+                    } else {
+                      setAvatarUrl('');
+                      setPhotoAction('remove');   // user explicitly removed it
+                    }
+                  }}
                 />
               </div>
 
