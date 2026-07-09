@@ -7,6 +7,7 @@ import { getErrorMessage } from '../../utils/apiMessage';
 const ACCENT = '#0C6E72';
 
 /**
+ * @anirban_jana
  * ImageUploader
  *
  * Props:
