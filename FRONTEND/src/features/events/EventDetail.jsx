@@ -2,16 +2,16 @@ import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
-  Calendar, MapPin, User, IndianRupee, Info, Video, Lock,
-  ArrowLeft, ShieldCheck, Clock, CheckCircle, AlertTriangle
+  Calendar, MapPin, User, IndianRupee, Video, Lock,
+  ArrowLeft, ShieldCheck, Clock
 } from 'lucide-react';
 import { eventsService } from './eventsService';
-import { paymentsService } from '../payments/paymentsService';
+import PaymentForm from '../payments/PaymentForm';
+import FreeEnrollForm from '../enrollments/FreeEnrollForm';
 import { authService } from '../auth/authService';
 import { useAuth } from '../auth/AuthContext';
-import ImageUploader from '../uploads/ImageUploader';
 import BrandLoader from '../../utils/BrandLoader';
-import { getErrorMessage, getSuccessMessage } from '../../utils/apiMessage';
+import { getErrorMessage } from '../../utils/apiMessage';
 
 const ACCENT = '#0C6E72';
 const FALLBACK_IMG = 'https://images.unsplash.com/photo-1516841273335-e39b37888115?auto=format&fit=crop&q=80&w=1200';
@@ -24,10 +24,6 @@ export default function EventDetail() {
   const [event, setEvent] = useState(null);
   const [enrollment, setEnrollment] = useState(null); // this user's enrollment for THIS event (if any)
   const [isLoading, setIsLoading] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const [utr, setUtr] = useState('');
-  const [screenshotUrl, setScreenshotUrl] = useState('');
 
   // Load event + (if logged in) the user's enrollment status for this event
   useEffect(() => {
@@ -63,60 +59,6 @@ export default function EventDetail() {
     return () => { cancelled = true; };
   }, [slug, navigate, user]);
 
-  const handlePaymentSubmit = async (e) => {
-    e.preventDefault();
-    if (!user) return navigate('/login');
-
-    const cleanUtr = utr.trim().toUpperCase();
-    // Mirror backend rule (12–22 alphanumeric) for instant, specific feedback
-    if (!cleanUtr || !screenshotUrl) {
-      return toast.error('Please provide both the UTR number and a payment screenshot.');
-    }
-    if (!/^[A-Z0-9]{12,22}$/.test(cleanUtr)) {
-      return toast.error('UTR must be 12–22 letters or numbers. Please check and try again.');
-    }
-
-    setIsSubmitting(true);
-    const t = toast.loading('Submitting verification request…');
-    try {
-      const res = await paymentsService.submitPayment({
-        eventId: event.id,
-        amount: Number(event.price),
-        utr: cleanUtr,
-        screenshotUrl,
-      });
-      toast.success(
-        getSuccessMessage(res, 'Payment submitted! Your enrollment is pending verification.'),
-        { id: t }
-      );
-      // Redirect to profile where the pending pass now appears
-      navigate('/profile');
-    } catch (error) {
-      toast.error(getErrorMessage(error, 'Payment submission failed.'), { id: t });
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleFreeEnrollment = async () => {
-    if (!user) return navigate('/login');
-    setIsSubmitting(true);
-    const t = toast.loading('Securing your spot…');
-    try {
-      const res = await paymentsService.submitPayment({
-        eventId: event.id,
-        amount: 0,
-        utr: 'FREE',
-        screenshotUrl: 'FREE',
-      });
-      toast.success(getSuccessMessage(res, 'Successfully enrolled!'), { id: t });
-      navigate('/profile');
-    } catch (error) {
-      toast.error(getErrorMessage(error, 'Enrollment failed.'), { id: t });
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
 
   if (isLoading) return <BrandLoader label="Loading event…" />;
   if (!event) return null;
@@ -328,94 +270,24 @@ export default function EventDetail() {
                     </button>
                   </div>
 
-                /* ── 4. FREE event (no existing pending/approved) ── */
+                /* ── 4. FREE event — instant enrollment (no payment) ── */
                 ) : event.isFree ? (
-                  <div>
-                    {status === 'REJECTED' && (
-                      <div className="flex items-start gap-3 p-4 rounded-[14px] mb-4 text-[13px]" style={{ backgroundColor: 'rgba(239,68,68,0.08)', color: '#dc2626' }}>
-                        <AlertTriangle className="flex-shrink-0 mt-0.5" size={16} />
-                        <p className="leading-relaxed">Your previous registration was declined. You can register again below.</p>
-                      </div>
-                    )}
-                    <div className="flex items-start gap-3 p-4 rounded-[14px] mb-5 text-[13px]" style={{ backgroundColor: 'rgba(16,185,129,0.08)', color: '#047857' }}>
-                      <CheckCircle className="flex-shrink-0 mt-0.5" size={16} />
-                      <p className="leading-relaxed">This event is free. Reserve your spot now — seats are limited.</p>
-                    </div>
-                    <button
-                      onClick={handleFreeEnrollment}
-                      disabled={isSubmitting}
-                      className="w-full py-4 text-white font-bold text-[15px] rounded-[14px] transition-all hover:-translate-y-0.5 disabled:opacity-70 disabled:cursor-not-allowed"
-                      style={{ backgroundColor: '#059669', boxShadow: '0 8px 24px rgba(16,185,129,0.25)' }}
-                    >
-                      {isSubmitting ? 'Securing spot…' : 'Register for Free'}
-                    </button>
-                  </div>
+                  <FreeEnrollForm
+                    resourceType="event"
+                    resourceId={event.id}
+                    isRetry={status === 'REJECTED'}
+                    onSuccess={() => navigate('/profile')}
+                  />
 
-                /* ── 5. PAID event — show payment form (incl. REJECTED retry) ── */
+                /* ── 5. PAID event — reusable PaymentForm (incl. REJECTED retry) ── */
                 ) : (
-                  <div className="space-y-5">
-                    {status === 'REJECTED' && (
-                      <div className="flex items-start gap-3 p-4 rounded-[14px] text-[13px]" style={{ backgroundColor: 'rgba(239,68,68,0.08)', color: '#dc2626' }}>
-                        <AlertTriangle className="flex-shrink-0 mt-0.5" size={16} />
-                        <p className="leading-relaxed">
-                          Your previous payment was declined. Please pay again and submit a <strong>new</strong> UTR below.
-                        </p>
-                      </div>
-                    )}
-
-                    <div className="flex items-start gap-3 p-4 rounded-[14px] text-[13px]" style={{ backgroundColor: 'rgba(12,110,114,0.06)', color: ACCENT }}>
-                      <Info className="flex-shrink-0 mt-0.5" size={16} />
-                      <p className="leading-relaxed">
-                        Scan the QR to pay <strong>₹{event.price}</strong> via UPI, then submit your UTR below.
-                      </p>
-                    </div>
-
-                    {/* QR code — kept on white for reliable scanning */}
-                    <div className="rounded-[18px] p-5 flex flex-col items-center bg-white border border-indriya-border dark:border-indriya-darkBorder">
-                      <img src={event.qrCodeUrl} alt="UPI QR Code" className="w-40 h-40 object-contain mb-3 rounded-lg" />
-                      <p className="font-mono text-[13px] font-bold text-slate-800 bg-slate-100 px-4 py-1.5 rounded-md tracking-wider">
-                        {event.upiId}
-                      </p>
-                    </div>
-
-                    <form onSubmit={handlePaymentSubmit} className="space-y-4 pt-4 border-t border-indriya-border dark:border-indriya-darkBorder">
-                      <div>
-                        <label className="block text-[11px] font-black uppercase tracking-[0.1em] text-indriya-muted dark:text-indriya-darkMuted mb-2">
-                          UTR / Transaction Reference
-                        </label>
-                        <input
-                          required
-                          type="text"
-                          minLength={12}
-                          maxLength={22}
-                          value={utr}
-                          onChange={(e) => setUtr(e.target.value)}
-                          placeholder="e.g. 312345678901"
-                          className="w-full px-4 py-3 bg-indriya-secondary dark:bg-indriya-darkSecondary border border-indriya-border dark:border-indriya-darkBorder rounded-[12px] text-[15px] font-mono text-indriya-text dark:text-white outline-none transition-colors"
-                          onFocus={e => (e.target.style.borderColor = ACCENT)}
-                          onBlur={e => (e.target.style.borderColor = '')}
-                        />
-                        <p className="text-[11px] text-indriya-muted dark:text-indriya-darkMuted mt-1.5">
-                          12–22 letters or numbers, found in your UPI app.
-                        </p>
-                      </div>
-
-                      <ImageUploader
-                        label="Payment Screenshot"
-                        folder="payments"
-                        onUploadSuccess={(url) => setScreenshotUrl(url)}
-                      />
-
-                      <button
-                        type="submit"
-                        disabled={isSubmitting}
-                        className="w-full py-4 text-white font-bold text-[15px] rounded-[14px] transition-all hover:-translate-y-0.5 disabled:opacity-70 disabled:cursor-not-allowed"
-                        style={{ backgroundColor: ACCENT, boxShadow: '0 8px 24px rgba(12,110,114,0.25)' }}
-                      >
-                        {isSubmitting ? 'Submitting…' : 'Submit Payment Info'}
-                      </button>
-                    </form>
-                  </div>
+                  <PaymentForm
+                    resource={event}
+                    resourceType="event"
+                    resourceId={event.id}
+                    isRetry={status === 'REJECTED'}
+                    onSuccess={() => navigate('/profile')}
+                  />
                 )}
 
                 {/* Trust footer */}

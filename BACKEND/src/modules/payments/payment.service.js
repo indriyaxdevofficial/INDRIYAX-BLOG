@@ -5,50 +5,59 @@ import {
   BadRequestException,
 } from '../../shared/exceptions/index.js';
 
-export const paymentService = {
-  processNewPayment: async (userId, payload) => {
-    // 1. Event must exist and be active.
-    const event = await paymentRepository.findEventById(payload.eventId);
+const resolvePayableResource = async ({ eventId, courseId }) => {
+  if (eventId) {
+    const event = await paymentRepository.findEventById(eventId);
     if (!event || !event.isActive) {
       throw new NotFoundException('Event not found or is no longer active.');
     }
+    return { kind: 'event', isFree: event.isFree, price: event.price, label: 'event' };
+  }
 
-    // 2. Must be a paid event.
-    if (event.isFree) {
-      throw new BadRequestException('This is a free event. No payment is required.');
-    }
+  const course = await paymentRepository.findCourseById(courseId);
+  if (!course || !course.isActive || !course.isPublished) {
+    throw new NotFoundException('Course not found or is not available.');
+  }
+  return { kind: 'course', isFree: course.isFree, price: course.price, label: 'course' };
+};
 
-    // 3. No underpaying (authoritative DB price).
-    if (payload.amount < event.price) {
+export const paymentService = {
+  processNewPayment: async (userId, payload) => {
+    const { eventId, courseId } = payload;
+
+    const resource = await resolvePayableResource({ eventId, courseId });
+
+    if (resource.isFree) {
       throw new BadRequestException(
-        `The payment amount (${payload.amount}) is less than the required event price (${event.price}).`
+        `This is a free ${resource.label}. No payment is required.`
       );
     }
 
-    // 4. Friendly early guard. REJECTED is intentionally allowed to fall through
-    //    so the user can retry; the transaction recycles that enrollment. Only
-    //    PENDING (in review) and APPROVED (already paid) are blocked here. The
-    //    transaction re-checks these atomically as the source of truth.
-    const existing = await paymentRepository.findEnrollmentByUserAndEvent(
-      userId,
-      payload.eventId
-    );
+    if (payload.amount < resource.price) {
+      throw new BadRequestException(
+        `The payment amount (${payload.amount}) is less than the required ${resource.label} price (${resource.price}).`
+      );
+    }
+
+    const existing = await paymentRepository.findEnrollment(userId, { eventId, courseId });
     if (existing && existing.status === 'PENDING') {
       throw new ConflictException(
-        'You already have a payment pending verification for this event.'
+        `You already have a payment pending verification for this ${resource.label}.`
       );
     }
     if (existing && existing.status === 'APPROVED') {
-      throw new ConflictException('You are already enrolled in this event.');
+      throw new ConflictException(`You are already enrolled in this ${resource.label}.`);
     }
 
-    // 5. Atomic create-or-retry.
     return paymentRepository.createOrRetryPaymentAndEnrollment({
       userId,
-      eventId: payload.eventId,
+      eventId: eventId ?? null,
+      courseId: courseId ?? null,
       amount: payload.amount,
       utr: payload.utr,
       screenshotUrl: payload.screenshotUrl,
+      contactEmail: payload.contactEmail,
+      whatsappNumber: payload.whatsappNumber,
     });
   },
 
@@ -57,25 +66,23 @@ export const paymentService = {
     if (!payment) {
       throw new NotFoundException('Payment record not found.');
     }
-
     if (payment.status !== 'PENDING') {
       throw new ConflictException(
         `This payment has already been processed (current status: ${payment.status}).`
       );
     }
 
-    const newEnrollmentStatus =
-      payload.status === 'SUCCESS' ? 'APPROVED' : 'REJECTED';
+    const newEnrollmentStatus = payload.status === 'SUCCESS' ? 'APPROVED' : 'REJECTED';
 
     const result = await paymentRepository.reviewPaymentTransition({
       paymentId,
       userId: payment.userId,
       eventId: payment.eventId,
+      courseId: payment.courseId,
       status: payload.status,
       enrollmentStatus: newEnrollmentStatus,
       adminId,
-      rejectionReason:
-        payload.status === 'REJECTED' ? payload.rejectionReason : null,
+      rejectionReason: payload.status === 'REJECTED' ? payload.rejectionReason : null,
     });
 
     if (result === null) {

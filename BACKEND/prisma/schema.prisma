@@ -7,7 +7,7 @@ generator client {
 datasource db {
   provider  = "postgresql"
   url       = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL") 
+  directUrl = env("DIRECT_URL")
 }
 
 // ------------------------------------------------------
@@ -33,11 +33,10 @@ enum PaymentStatus {
   EXPIRED
 }
 
-// NEW: Tracks if a user is allowed to attend the event
 enum EnrollmentStatus {
-  PENDING    // Waiting for payment verification
-  APPROVED   // Payment verified, ticket confirmed
-  REJECTED   // Payment failed/rejected
+  PENDING
+  APPROVED
+  REJECTED
 }
 
 // ------------------------------------------------------
@@ -50,12 +49,13 @@ model User {
   fullName         String?
   imageUrl         String?
   role             Role           @default(USER)
-  
+
   // Relations
-  posts            Post[]         
+  posts            Post[]
   comments         Comment[]
-  enrollments      Enrollment[]   // Replaced subscriptions with enrollments
-  
+  enrollments      Enrollment[]   // covers BOTH event and course enrollments
+  courseProgress   CourseProgress[]
+
   // Payment Relations
   payments         Payment[]      @relation("UserPayments")
   reviewedPayments Payment[]      @relation("AdminReviewer")
@@ -73,11 +73,11 @@ model Post {
   content     String    @db.Text
   excerpt     String?   @db.Text
   coverImage  String?
-  
+
   published   Boolean   @default(false)
-  isPremium   Boolean   @default(false) 
-  tags        String[]  
-  
+  isPremium   Boolean   @default(false)
+  tags        String[]
+
   // Relations
   authorId    String
   author      User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
@@ -93,7 +93,7 @@ model Post {
 model Comment {
   id          String   @id @default(cuid())
   content     String   @db.Text
-  
+
   // Relations
   postId      String
   post        Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
@@ -116,14 +116,13 @@ model Event {
   thumbnail     String
   venue         String
   type          EventType
-  
-  // --- NEW PAYMENT FIELDS ---
+
+  // --- PAYMENT FIELDS ---
   isFree        Boolean   @default(true)
   price         Int       @default(0) // 0 means free event
-  qrCodeUrl     String?   
-  upiId         String?   
-  upiNumber     String?   
-  // --------------------------
+  qrCodeUrl     String?
+  upiId         String?
+  upiNumber     String?
 
   restricted    Boolean   @default(false)
   isActive      Boolean   @default(true)
@@ -141,49 +140,192 @@ model Event {
 
   @@index([slug])
   @@index([date])
-  @@index([isActive, date]) // NEW: Optimizes fetching only active events
+  @@index([isActive, date])
 }
 
-// NEW: Replaces the Subscription model
+// ======================================================
+// COURSE SYSTEM
+// ======================================================
+
+model Course {
+  id                   String   @id @default(cuid())
+  slug                 String   @unique
+  title                String
+  description          String   @db.Text
+  thumbnail            String?
+  category             String?
+
+  // Teacher info — denormalized content metadata (teacher is NOT a platform user).
+  teacherName          String?
+  teacherBio           String?  @db.Text
+  teacherPhoto         String?
+  teacherLinkedin      String?
+  teacherTwitter       String?
+  teacherInstagram     String?
+  teacherFacebook      String?
+
+  // Course meta
+  learningOutcomes     String[]
+  prerequisites        String[]
+  resourcesDriveLink   String?  // single Google Drive folder link (PDFs, source code, etc.)
+
+  // Certificate & final quiz — both GATED (returned only on eligibility).
+  finalQuizFormUrl     String?  // Google Form (optional)
+
+  // Payment (mirrors Event — reuses the same Enrollment/Payment flow).
+  isFree               Boolean  @default(true)
+  price                Int      @default(0)
+  qrCodeUrl            String?
+  upiId                String?
+  upiNumber            String?
+
+  // Visibility
+  isPublished          Boolean  @default(false)
+  isActive             Boolean  @default(true)
+
+  // Relations
+  modules              Module[]
+  enrollments          Enrollment[]
+  payments             Payment[]
+  progress             CourseProgress[]
+
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@index([slug])
+  @@index([isPublished])
+  @@index([category])
+}
+
+model Module {
+  id                 String   @id @default(cuid())
+  courseId           String
+  course             Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  title              String
+  description        String?  @db.Text
+  order              Int      @default(0) // explicit ordering; app manages sequence
+  resourcesDriveLink String?  // single Google Drive folder link
+  quizFormUrl        String?  // Google Form (module quiz / MCQ)
+
+  // Relations
+  lectures           Lecture[]
+  progress           CourseProgress[]
+
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([courseId])
+  @@index([courseId, order])
+}
+
+model Lecture {
+  id                 String   @id @default(cuid())
+  moduleId           String
+  module             Module   @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  title              String
+  youtubeVideoId     String   // STORE ONLY the bare video id (e.g. "abc123"). Never the full URL.
+  durationSeconds    Int?     // lecture length in seconds
+  order              Int      @default(0)
+  resourcesDriveLink String?
+
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([moduleId])
+  @@index([moduleId, order])
+}
+
+// Manual module completion: one row per (user, module). A user "marks module
+// complete"; the certificate unlocks when ALL of a course's modules are
+// completed for that user. courseId is denormalized so the "all modules done?"
+// check is a single indexed query.
+model CourseProgress {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId    String
+  course      Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  moduleId    String
+  module      Module    @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  completed   Boolean   @default(false)
+  completedAt DateTime?
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([userId, moduleId]) // one progress record per user per module
+  @@index([userId, courseId])
+  @@index([courseId])
+  @@index([moduleId])
+}
+
+// ======================================================
+// SHARED ENROLLMENT & PAYMENT (events AND courses)
+// ======================================================
+
+// Reused for both events and courses. Exactly ONE of eventId / courseId is set
+
 model Enrollment {
-  id            String           @id @default(cuid())
-  userId        String
-  eventId       String
-  status        EnrollmentStatus @default(PENDING)
+  id                  String           @id @default(cuid())
+  userId              String
+  status              EnrollmentStatus @default(PENDING)
 
-  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  event         Event            @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  eventId             String?
+  event               Event?           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  courseId            String?
+  course              Course?          @relation(fields: [courseId], references: [id], onDelete: Cascade)
 
-  createdAt     DateTime         @default(now())
-  updatedAt     DateTime         @updatedAt
+  user                User             @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  // Ensures a user cannot buy two tickets for the exact same event
-  @@unique([userId, eventId]) 
+  // Contact info — mandatory on EVERY enrollment (paid or free).
+  contactEmail        String
+  whatsappNumber      String
+
+  // Manual notification tracking (admin ticks these off).
+  emailSent           Boolean          @default(false)
+  whatsappSent        Boolean          @default(false)
+  emailSentAt         DateTime?
+  whatsappSentAt      DateTime?
+
+  // Per-student certificate (courses). Admin sets the link individually; the
+  // student only sees it once they've ALSO completed all modules.
+  certificateUrl      String?
+  certificateIssuedAt DateTime?
+
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+
+  @@unique([userId, eventId])
+  @@unique([userId, courseId])
   @@index([userId])
   @@index([eventId])
-  @@index([status, createdAt]) // NEW: Optimizes Dashboard monthly engagement query
+  @@index([courseId])
+  @@index([status, createdAt])
 }
 
 model Payment {
   id              String        @id @default(cuid())
   userId          String
-  eventId         String        
-  amount          Int           
-  
-  // Manual Verification Data
+  amount          Int
+
+  eventId         String?
+  event           Event?        @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  courseId        String?
+  course          Course?       @relation(fields: [courseId], references: [id], onDelete: Restrict)
+
   utr             String?       @unique
   screenshotUrl   String?
-  
+
   status          PaymentStatus @default(PENDING)
-  
-  // Admin Review Tracking
+
   reviewedById    String?
   rejectionReason String?
   reviewedAt      DateTime?
 
-  // Relations
   user            User          @relation("UserPayments", fields: [userId], references: [id], onDelete: Cascade)
-  event           Event         @relation(fields: [eventId], references: [id], onDelete: Restrict)
   reviewer        User?         @relation("AdminReviewer", fields: [reviewedById], references: [id])
 
   createdAt       DateTime      @default(now())
@@ -191,7 +333,9 @@ model Payment {
 
   @@index([userId])
   @@index([eventId])
+  @@index([courseId])
   @@index([utr])
   @@index([status])
-  @@index([eventId, status]) // NEW: Optimizes Dashboard revenue aggregations
+  @@index([eventId, status])
+  @@index([courseId, status])
 }

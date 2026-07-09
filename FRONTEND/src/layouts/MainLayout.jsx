@@ -252,6 +252,7 @@ export default function MainLayout({ children }) {
     { path: "/", label: "Home" },
     { path: "/posts", label: "Posts" },
     { path: "/events", label: "Events" },
+    { path: "/courses", label: "Courses" },
     { path: "/about", label: "About" },
     { path: "/contact", label: "Contact" },
   ];
@@ -374,7 +375,7 @@ export default function MainLayout({ children }) {
                     <input
                       autoFocus
                       type="text"
-                      placeholder="Search articles…"
+                      placeholder="Search…"
                       className={`bg-indriya-secondary dark:bg-indriya-darkSecondary border border-indriya-border dark:border-indriya-darkBorder rounded-full text-[13px] text-indriya-text dark:text-indriya-darkText placeholder:text-indriya-muted outline-none transition-all focus:border-[#0C6E72]
                         ${isScrolled ? "px-3.5 py-1.5 w-40" : "px-4 py-2 w-48"}`}
                       style={{ "--tw-ring-color": ACCENT }}
@@ -481,7 +482,7 @@ export default function MainLayout({ children }) {
                   <Search size={16} className="text-indriya-muted flex-shrink-0" />
                   <input
                     type="text"
-                    placeholder="Search articles…"
+                    placeholder="Search…"
                     className="bg-transparent text-[14px] text-indriya-text dark:text-indriya-darkText placeholder:text-indriya-muted outline-none w-full"
                   />
                 </div>

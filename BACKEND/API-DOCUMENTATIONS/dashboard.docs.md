@@ -2,31 +2,33 @@
 
 > All responses follow the [Standard Response Envelope](./Standard_Response_Envelope.md). Possible error codes: `400`, `401`, `403`, `404`, `429`, `500`.
 
-All endpoints in this module are **`ADMIN` only** (`protect` + `restrictTo('ADMIN')`). A non-admin receives `403`; an unauthenticated request receives `401`.
+All endpoints are **`ADMIN` only**. Non-admin → `403`; unauthenticated → `401`.
+
+The dashboard covers **events and courses**. Overall stats combine both (with a revenue split); per-resource detail views show three contact-bearing groups of people (approved / pending / rejected) plus, for courses, each student's completion + certificate status.
+
+> **Contact info + notification flags live on the enrollment** (not the payment). This is why the notification toggle is keyed on the **enrollment id**, and why free enrollees (who have no payment) still appear with contact info.
 
 ---
 
 ## Endpoints
 
-### 1. Get Overall Platform Statistics
+### 1. Overall Statistics
 
 | Property   | Details                         |
 |------------|---------------------------------|
 | **Route**  | `GET /api/v1/dashboard/overall` |
-| **Access** | Private (`ADMIN` only)          |
 | **Status** | `200 OK`                        |
-
-**Description:** High-level platform metrics — total earnings, counts, and a month-by-month engagement series formatted for charting libraries.
-
-#### Response
 
 ```json
 {
   "success": true,
   "data": {
     "overview": {
-      "totalEarnings": 45000,
+      "totalEarnings": 64000,
+      "eventEarnings": 45000,
+      "courseEarnings": 19000,
       "totalEventsConducted": 12,
+      "totalCourses": 4,
       "totalUsers": 204,
       "totalSuccessfulEnrollments": 180
     },
@@ -42,153 +44,270 @@ All endpoints in this module are **`ADMIN` only** (`protect` + `restrictTo('ADMI
 }
 ```
 
-#### `overview` Field Reference
+| `overview` field             | Type     | Description                                                    |
+|------------------------------|----------|----------------------------------------------------------------|
+| `totalEarnings`              | `number` | All `SUCCESS` payments — **events + courses combined**         |
+| `eventEarnings`              | `number` | `SUCCESS` payments tied to events                             |
+| `courseEarnings`             | `number` | `SUCCESS` payments tied to courses                            |
+| `totalEventsConducted`       | `number` | Total events                                                  |
+| `totalCourses`               | `number` | Total courses                                                 |
+| `totalUsers`                 | `number` | Registered users                                              |
+| `totalSuccessfulEnrollments` | `number` | `APPROVED` enrollments (events + courses; includes free)      |
 
-| Field                        | Type     | Description                                                    |
-|------------------------------|----------|---------------------------------------------------------------|
-| `totalEarnings`              | `number` | Sum of `amount` from all `SUCCESS` payments across all events  |
-| `totalEventsConducted`       | `number` | Total number of events created on the platform                |
-| `totalUsers`                 | `number` | Total registered user accounts                                |
-| `totalSuccessfulEnrollments` | `number` | Total enrollments with `APPROVED` status                      |
-
-#### `engagementChart` Field Reference
-
-| Field         | Type     | Description                                              |
-|---------------|----------|----------------------------------------------------------|
-| `month`       | `string` | Month label, format `"MMM YYYY"` (e.g. `"Jan 2026"`)    |
-| `enrollments` | `number` | Count of `APPROVED` enrollments created in that month   |
-
-> **Chart contract — always exactly 6 entries, oldest → newest, with no gaps.** The series spans the **last 6 calendar months including the current month**. Months with no approved enrollments are included with `enrollments: 0` (not omitted), so the array can be passed straight into **Recharts / Chart.js / Victory** without holes or pre-processing. Enrollments are bucketed by their creation month.
+> **Chart contract:** always exactly 6 entries, oldest→newest, zero-filled (no gaps). Counts `APPROVED` enrollments (free + paid) by month.
 
 ---
 
-### 2. Get Event-Specific Statistics
+### 2. Event-Specific Statistics
 
 | Property   | Details                                 |
 |------------|-----------------------------------------|
 | **Route**  | `GET /api/v1/dashboard/events/:eventId` |
-| **Access** | Private (`ADMIN` only)                  |
 | **Status** | `200 OK`                                |
 
-**Description:** Deep-dive breakdown for a single event — revenue, enrollment-status counts, the list of approved participants, and the queue of pending payments awaiting verification.
+Returns `eventInfo`, `stats`, and **three contact groups** (`participants` = approved, `pendingRequests`, `rejectedRequests`). Each person carries `contactEmail`, `whatsappNumber`, and the `emailSent` / `whatsappSent` flags — read from the enrollment.
 
-#### Path Parameters
-
-| Parameter | Type     | Description                                  |
-|-----------|----------|----------------------------------------------|
-| `eventId` | `string` | CUID of the event. Malformed ids return `400` |
-
-#### Response
+#### Response (shape)
 
 ```json
 {
   "success": true,
   "data": {
-    "eventInfo": {
-      "id": "cuid-event-id",
-      "title": "React Advanced Workshop",
-      "isFree": false,
-      "price": 500,
-      "date": "2026-06-01T10:00:00.000Z",
-      "isActive": true
-    },
-    "stats": {
-      "totalRevenue": 15000,
-      "approvedParticipants": 30,
-      "pendingVerifications": 5,
-      "rejectedRequests": 1
-    },
+    "eventInfo": { "id": "cuid", "title": "React Workshop", "isFree": false, "price": 500, "date": "2026-06-01T10:00:00Z", "isActive": true },
+    "stats": { "totalRevenue": 15000, "approvedParticipants": 30, "pendingVerifications": 5, "rejectedRequests": 1 },
     "participants": [
       {
-        "enrollmentId": "cuid-enrollment-id",
-        "enrolledAt": "2026-05-20T10:00:00.000Z",
-        "user": {
-          "id": "uuid-user-id",
-          "fullName": "Alice Johnson",
-          "email": "alice@example.com",
-          "imageUrl": "https://..."
-        }
+        "enrollmentId": "cuid",
+        "enrolledAt": "2026-05-20T10:00:00Z",
+        "user": { "id": "uuid", "fullName": "Alice", "email": "alice@example.com", "imageUrl": "https://..." },
+        "contactEmail": "alice.contact@example.com",
+        "whatsappNumber": "9876543210",
+        "emailSent": true,
+        "whatsappSent": false
       }
     ],
     "pendingRequests": [
       {
-        "paymentId": "cuid-payment-id",
+        "enrollmentId": "cuid",
+        "paymentId": "cuid",
         "utr": "ABCD12345678",
         "screenshotUrl": "https://...",
         "amount": 500,
-        "submittedAt": "2026-05-21T14:30:00.000Z",
-        "user": {
-          "id": "uuid-user-id",
-          "fullName": "Bob Singh",
-          "email": "bob@example.com"
-        }
+        "submittedAt": "2026-05-21T14:30:00Z",
+        "contactEmail": "bob.contact@example.com",
+        "whatsappNumber": "9123456780",
+        "emailSent": false,
+        "whatsappSent": false,
+        "user": { "id": "uuid", "fullName": "Bob", "email": "bob@example.com" }
+      }
+    ],
+    "rejectedRequests": [
+      {
+        "enrollmentId": "cuid",
+        "utr": "WXYZ99887766",
+        "amount": 300,
+        "rejectionReason": "Amount paid was less than the ticket price.",
+        "submittedAt": "2026-05-19T09:00:00Z",
+        "contactEmail": "carol.contact@example.com",
+        "whatsappNumber": "9988776655",
+        "emailSent": false,
+        "whatsappSent": false,
+        "user": { "id": "uuid", "fullName": "Carol", "email": "carol@example.com" }
       }
     ]
   }
 }
 ```
 
-#### `eventInfo` Field Reference
+#### Group notes
 
-| Field      | Type      | Description                                                        |
-|------------|-----------|--------------------------------------------------------------------|
-| `id`       | `string`  | Unique event identifier (CUID)                                     |
-| `title`    | `string`  | Event title                                                        |
-| `isFree`   | `boolean` | Whether the event requires payment                                 |
-| `price`    | `number`  | Ticket price (whole units; `0` when `isFree` is `true`)           |
-| `date`     | `string`  | ISO 8601 datetime of the event                                     |
-| `isActive` | `boolean` | Whether the event is publicly visible                              |
-
-#### `stats` Field Reference
-
-| Field                  | Type     | Description                                                          |
-|------------------------|----------|----------------------------------------------------------------------|
-| `totalRevenue`         | `number` | Sum of `amount` from `SUCCESS` payments for this event              |
-| `approvedParticipants` | `number` | Count of enrollments with `APPROVED` status                          |
-| `pendingVerifications` | `number` | Count of enrollments still `PENDING` admin review                    |
-| `rejectedRequests`     | `number` | Count of enrollments with `REJECTED` status                          |
-
-#### `participants[]` — Item Field Reference
-
-> Contains only `APPROVED` enrollments. Pending and rejected entries are reflected in `stats` but not listed here.
-
-| Field           | Type     | Description                                            |
-|-----------------|----------|--------------------------------------------------------|
-| `enrollmentId`  | `string` | Unique enrollment identifier (CUID)                    |
-| `enrolledAt`    | `string` | ISO 8601 timestamp of when the enrollment was **approved** |
-| `user.id`       | `string` | Unique user identifier (UUID)                          |
-| `user.fullName` | `string` | Participant's full name                                |
-| `user.email`    | `string` | Participant's registered email address                 |
-| `user.imageUrl` | `string` | URL to the participant's profile picture               |
-
-#### `pendingRequests[]` — Item Field Reference
-
-> The queue of payments **awaiting verification** for this event (status `PENDING`), **oldest first** so admins can clear the queue in order. Each entry is the data an admin needs to verify a manual UPI payment and then call `PATCH /api/v1/payments/:id/review`.
-
-| Field           | Type     | Description                                              |
-|-----------------|----------|----------------------------------------------------------|
-| `paymentId`     | `string` | Payment id to pass to the review endpoint (CUID)        |
-| `utr`           | `string` | The UTR / transaction reference to cross-check in the bank app |
-| `screenshotUrl` | `string` | URL of the user-submitted payment screenshot            |
-| `amount`        | `number` | Amount the user claims to have paid (verify against `price`) |
-| `submittedAt`   | `string` | ISO 8601 timestamp of when the payment was submitted    |
-| `user.id`       | `string` | Submitter's user id (UUID)                              |
-| `user.fullName` | `string` | Submitter's full name                                   |
-| `user.email`    | `string` | Submitter's email                                       |
+- **`participants`** (`APPROVED`) — includes **free enrollees** (they have `enrollmentId`, contact info, and notify flags, but no payment). Notify "you're confirmed."
+- **`pendingRequests`** (`PENDING`) — paid attempts awaiting review; `paymentId`/`utr`/`screenshotUrl` come from the pending payment. (Free enrollments are never pending.)
+- **`rejectedRequests`** (`REJECTED`) — paid rejections to notify, with `rejectionReason` and `utr` from the payment. **Excludes users who later re-paid and are now approved.** One row per rejected user (latest rejection).
+- Each person uses **`enrollmentId`** for the notification toggle (endpoint 5).
 
 #### Errors
 
-| Status | `message`                  | Cause                              |
-|--------|----------------------------|------------------------------------|
-| `400`  | `Invalid event ID format.` | `eventId` is not a valid CUID      |
-| `404`  | `Event not found`          | No event with that id              |
+| Status | `message`                  |
+|--------|----------------------------|
+| `400`  | `Invalid event ID format.` |
+| `404`  | `Event not found`          |
+
+---
+
+### 3. Course-Specific Statistics
+
+| Property   | Details                                   |
+|------------|-------------------------------------------|
+| **Route**  | `GET /api/v1/dashboard/courses/:courseId` |
+| **Status** | `200 OK`                                  |
+
+Same three groups as the event detail, plus **course participants are enriched** with each student's module-completion progress and certificate status — so the admin knows who has finished and who needs a certificate uploaded.
+
+#### Response (course-specific parts)
+
+```json
+{
+  "success": true,
+  "data": {
+    "courseInfo": { "id": "cuid", "title": "Full-Stack Bootcamp", "isFree": false, "price": 1999, "isPublished": true, "isActive": true },
+    "stats": { "totalRevenue": 19000, "approvedParticipants": 10, "pendingVerifications": 2, "rejectedRequests": 1, "totalModules": 4 },
+    "participants": [
+      {
+        "enrollmentId": "cuid",
+        "enrolledAt": "2026-05-20T10:00:00Z",
+        "user": { "id": "uuid", "fullName": "Dana", "email": "dana@example.com", "imageUrl": "https://..." },
+        "contactEmail": "dana.contact@example.com",
+        "whatsappNumber": "9876500000",
+        "emailSent": false,
+        "whatsappSent": false,
+        "completedModules": 4,
+        "totalModules": 4,
+        "completedAll": true,
+        "certificateUrl": "https://drive.google.com/...",
+        "certificateIssuedAt": "2026-06-02T08:00:00Z",
+        "certificateVisibleToStudent": true
+      }
+    ],
+    "pendingRequests": [ /* same shape as event pendingRequests */ ],
+    "rejectedRequests": [ /* same shape as event rejectedRequests */ ]
+  }
+}
+```
+
+#### Enriched participant fields (course only)
+
+| Field                          | Type      | Description                                                        |
+|--------------------------------|-----------|--------------------------------------------------------------------|
+| `completedModules`             | `number`  | Modules this student has marked complete                          |
+| `totalModules`                 | `number`  | Total modules in the course                                       |
+| `completedAll`                 | `boolean` | Whether they've completed every module                            |
+| `certificateUrl`               | `string`  | The per-student certificate link the admin has set (or `null`)    |
+| `certificateIssuedAt`          | `string`  | When the link was set (or `null`)                                 |
+| `certificateVisibleToStudent`  | `boolean` | The **dual gate**: `completedAll` AND `certificateUrl` set — i.e. whether the student can actually see it |
+
+> `courseInfo` carries `isPublished`/`isActive` instead of a `date`; `stats` adds `totalModules`. All three group shapes otherwise match the event detail.
+
+#### Errors
+
+| Status | `message`                   |
+|--------|-----------------------------|
+| `400`  | `Invalid course ID format.` |
+| `404`  | `Course not found`          |
+
+---
+
+### 4. Set a Student's Certificate Link
+
+| Property   | Details                                                          |
+|------------|------------------------------------------------------------------|
+| **Route**  | `PATCH /api/v1/dashboard/enrollments/:enrollmentId/certificate`  |
+| **Status** | `200 OK`                                                         |
+
+Sets (or clears) an individual student's course certificate link. Keyed on the enrollment id (from the participant list). The student sees it only once they've also completed all modules (dual gate — see [Courses](./course_docs.md)).
+
+#### Path Parameters
+
+| Parameter      | Type     | Description               |
+|----------------|----------|---------------------------|
+| `enrollmentId` | `string` | CUID of the enrollment    |
+
+#### Request Payload
+
+```json
+{ "certificateUrl": "https://drive.google.com/..." }
+```
+
+| Field            | Type              | Description                                              |
+|------------------|-------------------|----------------------------------------------------------|
+| `certificateUrl` | `string` \| `null`| Valid `http(s)` URL to set, or `null` to clear           |
+
+#### Response
+
+```json
+{
+  "success": true,
+  "message": "Certificate link updated",
+  "data": {
+    "id": "cuid-enrollment-id",
+    "certificateUrl": "https://drive.google.com/...",
+    "certificateIssuedAt": "2026-06-02T08:00:00Z"
+  }
+}
+```
+
+#### Errors
+
+| Status | `message`                                                            | Cause                                   |
+|--------|----------------------------------------------------------------------|-----------------------------------------|
+| `400`  | `Invalid enrollment ID format.`                                      | Malformed id                            |
+| `400`  | `certificateUrl must be a valid http(s) URL, or null to clear.`      | Bad value                               |
+| `400`  | `Certificates apply to course enrollments only.`                     | Enrollment is for an event, not a course |
+| `404`  | `Enrollment not found.`                                              | No enrollment with that id              |
+
+---
+
+### 5. Toggle Notification Status
+
+| Property   | Details                                                          |
+|------------|------------------------------------------------------------------|
+| **Route**  | `PATCH /api/v1/dashboard/enrollments/:enrollmentId/notification` |
+| **Status** | `200 OK`                                                         |
+
+Marks whether the admin has **manually** sent the email and/or WhatsApp note for a given enrollment. Works for any enrollment in a resource detail (approved / pending / rejected), including free enrollees. Each flag is independent.
+
+> **Keyed on enrollment id** (previously payment id). This is because the flags moved to the enrollment, and free enrollees have no payment to reference.
+
+#### Path Parameters
+
+| Parameter      | Type     | Description             |
+|----------------|----------|-------------------------|
+| `enrollmentId` | `string` | CUID of the enrollment  |
+
+#### Request Payload
+
+```json
+{ "emailSent": true, "whatsappSent": false }
+```
+
+| Field          | Type      | Required | Description                                |
+|----------------|-----------|----------|--------------------------------------------|
+| `emailSent`    | `boolean` | One of   | Mark the email note as sent / not sent     |
+| `whatsappSent` | `boolean` | One of   | Mark the WhatsApp note as sent / not sent  |
+
+> At least one flag must be provided; each provided flag is updated, the other untouched. Setting `true` stamps its timestamp; `false` clears it.
+
+#### Response
+
+```json
+{
+  "success": true,
+  "message": "Notification status updated",
+  "data": {
+    "id": "cuid-enrollment-id",
+    "emailSent": true,
+    "whatsappSent": false,
+    "emailSentAt": "2026-05-23T09:15:00Z",
+    "whatsappSentAt": null
+  }
+}
+```
+
+#### Errors
+
+| Status | `message`                                  |
+|--------|--------------------------------------------|
+| `400`  | `Invalid enrollment ID format.`            |
+| `400`  | `Provide emailSent and/or whatsappSent.`   |
+| `400`  | `emailSent must be a boolean.`             |
+| `400`  | `whatsappSent must be a boolean.`          |
+| `404`  | `Enrollment not found.`                    |
 
 ---
 
 ## Notes on Retries & Counts
 
-Because a user may **retry** a payment after rejection (see [Payments](./payments_docs.md)), an event can accumulate multiple payment rows for the same user — at most one of which is `SUCCESS`. All figures here are status-scoped so retries never distort them:
-
-- `totalRevenue` / `totalEarnings` sum **`SUCCESS`** payments only — rejected retry attempts contribute nothing.
-- `approvedParticipants` and the participant list count **`APPROVED`** enrollments only (one per user per event).
-- `pendingRequests` lists current **`PENDING`** payments; once reviewed, a payment leaves this queue.
+- `totalRevenue` / `totalEarnings` / `eventEarnings` / `courseEarnings` sum **`SUCCESS`** payments only.
+- `participants` (and `approvedParticipants`) count **`APPROVED`** enrollments — **including free** enrollees.
+- `pendingRequests` / `rejectedRequests` reflect **paid** attempts only (free enrollments are instantly approved and never pending/rejected).
+- `rejectedRequests` excludes users who later re-paid successfully, and shows one row per rejected user.

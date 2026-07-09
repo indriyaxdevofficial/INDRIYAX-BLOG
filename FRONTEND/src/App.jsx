@@ -9,7 +9,7 @@ import ProtectedRoute from "./routes/ProtectedRoute";
 // Imports
 import Login from "./features/auth/Login";
 import Register from "./features/auth/Register";
-import Profile from "./features/auth/Profile"; // <-- ADDED THIS
+import Profile from "./features/auth/Profile";
 import Dashboard from "./features/dashboard/Dashboard";
 import CreateEvent from "./features/events/CreateEvent";
 import CreatePost from "./features/posts/CreatePost";
@@ -23,6 +23,11 @@ import About from "./pages/About";
 import Contact from "./pages/Contact";
 import EditEvent from "./features/events/EditEvent";
 import EditPost from "./features/posts/EditPost";
+import CourseDetail from "./features/courses/CourseDetail";
+import CourseList from "./features/courses/CourseList";
+import CreateCourse from "./features/courses/CreateCourse";
+import EditCourse from "./features/courses/EditCourse";
+import AdminCourseDetail from "./features/dashboard/AdminCourseDetail";
 
 function App() {
   return (
@@ -88,7 +93,16 @@ function App() {
                   </ProtectedRoute>
                 }
               />
+              <Route
+                path="/dashboard/courses/:courseId"
+                element={
+                  <ProtectedRoute allowedRoles={["ADMIN"]}>
+                    <AdminCourseDetail />
+                  </ProtectedRoute>
+                }
+              />
 
+              {/* Events — admin create/edit */}
               <Route
                 path="/events/create"
                 element={
@@ -107,6 +121,7 @@ function App() {
                 }
               />
 
+              {/* Posts — author/admin create/edit */}
               <Route
                 path="/posts/create"
                 element={
@@ -124,6 +139,29 @@ function App() {
                   </ProtectedRoute>
                 }
               />
+
+              {/* Courses — admin create/edit (static/create paths BEFORE :slug) */}
+              <Route
+                path="/courses/create"
+                element={
+                  <ProtectedRoute allowedRoles={["ADMIN"]}>
+                    <CreateCourse />
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route
+                path="/courses/:slug/edit"
+                element={
+                  <ProtectedRoute allowedRoles={["ADMIN"]}>
+                    <EditCourse />
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* Courses — public */}
+              <Route path="/courses" element={<CourseList />} />
+              <Route path="/courses/:slug" element={<CourseDetail />} />
 
               <Route path="/about" element={<About />} />
               <Route path="/contact" element={<Contact />} />

@@ -3,7 +3,9 @@ import { z } from 'zod';
 export const createPaymentSchema = z.object({
   body: z
     .object({
-      eventId: z.string().cuid('Invalid Event ID format'),
+      // Exactly one of eventId / courseId must be provided (refined below).
+      eventId: z.string().cuid('Invalid Event ID format').optional(),
+      courseId: z.string().cuid('Invalid Course ID format').optional(),
 
       amount: z.number().positive('Amount must be greater than 0'),
 
@@ -13,15 +15,24 @@ export const createPaymentSchema = z.object({
         .min(12, 'UTR/Transaction ID must be at least 12 characters long')
         .max(22, 'UTR code is too long')
         .regex(/^[a-zA-Z0-9]+$/, 'UTR can only contain letters and numbers')
-        // Normalize case so the same reference can't be submitted twice as if
-        // it were two different UTRs. Uniqueness is enforced in the DB.
         .transform((v) => v.toUpperCase()),
 
-      // Required: the screenshot is the admin's primary evidence in a manual
-      // verification flow (and payments_docs.md lists it as required).
       screenshotUrl: z.string().url('Invalid screenshot URL format'),
+
+      // Contact info — required on every payment, for manual notification.
+      contactEmail: z.string().trim().toLowerCase().email('A valid email is required'),
+      whatsappNumber: z
+        .string()
+        .trim()
+        .regex(/^(\+91)?[6-9]\d{9}$/, 'Enter a valid 10-digit Indian mobile number')
+        .transform((v) => v.replace(/^\+91/, '')), // normalize to bare 10 digits
     })
-    .strict(),
+    .strict()
+    .refine((d) => !!d.eventId !== !!d.courseId, {
+      // XOR: exactly one of eventId/courseId. Rejects both-set and neither-set.
+      message: 'Provide exactly one of eventId or courseId.',
+      path: ['eventId'],
+    }),
 });
 
 export const reviewPaymentSchema = z.object({
