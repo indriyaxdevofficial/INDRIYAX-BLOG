@@ -6,9 +6,9 @@ import apiClient from '../../api/client';
  *
  * `unwrap` safely returns the inner `data` payload whether or not an
  * axios interceptor has already peeled one layer:
- *   - raw axios response:        { data: { success, data: payload } }  -> payload
- *   - interceptor returns env:   { success, data: payload }            -> payload
- *   - interceptor returns data:  payload                               -> payload
+ *   - raw axios response:        { data: { success, data: payload } }  
+ *   - interceptor returns env:   { success, data: payload }            
+ *   - interceptor returns data:  payload                               
  */
 const unwrap = (res) => {
   // raw axios response object

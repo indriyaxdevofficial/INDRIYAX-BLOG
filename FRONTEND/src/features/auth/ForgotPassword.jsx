@@ -19,7 +19,7 @@ export default function ForgotPassword() {
     
     setIsLoading(true);
     const t = toast.loading('Sending reset link…');
-    
+    // 
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
         redirectTo: `${window.location.origin}/reset-password`,
