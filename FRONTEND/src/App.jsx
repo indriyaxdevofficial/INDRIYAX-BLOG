@@ -28,6 +28,8 @@ import CourseList from "./features/courses/CourseList";
 import CreateCourse from "./features/courses/CreateCourse";
 import EditCourse from "./features/courses/EditCourse";
 import AdminCourseDetail from "./features/dashboard/AdminCourseDetail";
+import ResetPassword from "./features/auth/ResetPassword";
+import ForgotPassword from "./features/auth/ForgotPassword";
 
 function App() {
   return (
@@ -45,6 +47,8 @@ function App() {
               <Route path="/events/:slug" element={<EventDetail />} />
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
+              <Route path="/reset-password" element={<ResetPassword />} /> 
+              <Route path="/forgot-password" element={<ForgotPassword />} /> 
 
               {/* 2. Unauthorized Fallback Route */}
               <Route

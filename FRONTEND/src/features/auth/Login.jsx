@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import toast from 'react-hot-toast';
 import { Eye, EyeOff, LogIn } from 'lucide-react';
@@ -15,21 +15,30 @@ export default function Login() {
   const [isLoading, setIsLoading] = useState(false);
 
   const navigate = useNavigate();
-  const location = useLocation();
-  const from = location.state?.from?.pathname || '/profile';
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!email || !password) return toast.error('Please fill in all fields.');
+    
     setIsLoading(true);
-    const t = toast.loading('Authenticating…');
+    const t = toast.loading('Signing in…');
+    
     try {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) throw error;
+      
+      if (error) {
+        // Catch specific unconfirmed email error
+        if (error.message.includes('Email not confirmed')) {
+          toast.error('Please verify your email address before logging in.', { id: t, duration: 5000 });
+          return;
+        }
+        throw error;
+      }
+      
       toast.success('Welcome back!', { id: t });
       navigate('/', { replace: true });
     } catch (err) {
-      toast.error(getErrorMessage(err, 'Invalid credentials.'), { id: t });
+      toast.error(getErrorMessage(err, 'Invalid login credentials.'), { id: t });
     } finally {
       setIsLoading(false);
     }
@@ -46,16 +55,13 @@ export default function Login() {
         transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
         className="w-full max-w-[420px]"
       >
-        {/* Card */}
         <div className="bg-indriya-card dark:bg-indriya-darkCard border border-indriya-border dark:border-indriya-darkBorder rounded-[28px] p-8 shadow-premium dark:shadow-premium-dark relative overflow-hidden">
-          {/* Top shimmer */}
           <div
             className="absolute top-0 inset-x-0 h-px"
             style={{ background: 'linear-gradient(90deg, transparent, rgba(12,110,114,0.5), transparent)' }}
           />
 
-          {/* Logo */}
-          <Link to="/" className="flex items-center gap-2.5 mb-8 w-fit hover:opacity-80 transition-opacity group">
+          <Link to="/" className="flex items-center gap-2.5 mb-8 w-fit hover:opacity-80 transition-opacity">
             <img
               src="/INDRIYAX_LOGO_EYE.jpeg"
               alt="INDRIYAX"
@@ -74,11 +80,10 @@ export default function Login() {
             Welcome back
           </h1>
           <p className="text-[14px] text-indriya-muted dark:text-indriya-darkMuted mb-8">
-            Sign in to your IndriyaX account.
+            Sign in to access your dashboard and premium content.
           </p>
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-            {/* Email */}
             <div className="flex flex-col gap-1.5">
               <label className="text-[12px] font-semibold uppercase tracking-[0.08em] text-indriya-muted dark:text-indriya-darkMuted">
                 Email Address
@@ -95,11 +100,15 @@ export default function Login() {
               />
             </div>
 
-            {/* Password */}
             <div className="flex flex-col gap-1.5">
-              <label className="text-[12px] font-semibold uppercase tracking-[0.08em] text-indriya-muted dark:text-indriya-darkMuted">
-                Password
-              </label>
+              <div className="flex items-center justify-between">
+                <label className="text-[12px] font-semibold uppercase tracking-[0.08em] text-indriya-muted dark:text-indriya-darkMuted">
+                  Password
+                </label>
+                <Link to="/forgot-password" className="text-[12px] font-semibold hover:underline" style={{ color: ACCENT }}>
+                  Forgot password?
+                </Link>
+              </div>
               <div className="relative">
                 <input
                   type={showPassword ? 'text' : 'password'}
@@ -121,7 +130,6 @@ export default function Login() {
               </div>
             </div>
 
-            {/* Submit */}
             <button
               type="submit"
               disabled={isLoading}
@@ -139,7 +147,7 @@ export default function Login() {
           <p className="mt-6 text-center text-[13px] text-indriya-muted dark:text-indriya-darkMuted">
             Don't have an account?{' '}
             <Link to="/register" className="font-semibold hover:underline" style={{ color: ACCENT }}>
-              Sign Up
+              Create one
             </Link>
           </p>
         </div>
