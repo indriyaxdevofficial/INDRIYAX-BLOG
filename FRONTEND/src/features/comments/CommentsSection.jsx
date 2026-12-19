@@ -23,7 +23,7 @@ function timeAgo(iso) {
   return new Date(iso).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
-/* ─── Avatar with initials fallback ─── */
+/* ─── Avatar with initials fallback   ─── */
 function Avatar({ url, name, size = 38 }) {
   const [err, setErr] = useState(false);
   const initials = (name || 'U').split(/\s+/).slice(0, 2).map(p => p[0]).join('').toUpperCase();
