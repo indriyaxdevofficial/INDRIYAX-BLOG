@@ -9,6 +9,7 @@ import commentRoutes from '../modules/comments/comment.routes.js';
 import dashboardRoutes from '../modules/dashboard/dashboard.routes.js';
 import courseRoutes from '../modules/courses/course.routes.js';
 import enrollmentRoutes from '../modules/enrollments/enrollment.routes.js';
+import researchHubRoutes from '../modules/researchHub/research.routes.js';
 
 const router = Router();
 
@@ -29,6 +30,7 @@ router.use('/comments', commentRoutes);
 router.use('/dashboard', dashboardRoutes);
 router.use('/courses', courseRoutes);
 router.use('/enrollments', enrollmentRoutes);
+router.use('/research-hub', researchHubRoutes);
 
 
 export default router;

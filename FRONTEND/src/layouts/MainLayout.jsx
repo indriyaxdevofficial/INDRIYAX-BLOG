@@ -253,6 +253,7 @@ export default function MainLayout({ children }) {
     { path: "/posts", label: "Posts" },
     { path: "/events", label: "Events" },
     { path: "/courses", label: "Courses" },
+    { path: "/research-hub", label: "Research Hub" },
     { path: "/about", label: "About" },
     { path: "/contact", label: "Contact" },
   ];
@@ -323,7 +324,7 @@ export default function MainLayout({ children }) {
             {/* Desktop Nav Links */}
             <nav
               className={`hidden md:flex items-center transition-all duration-700
-                ${isScrolled ? "gap-0.5" : "gap-8"}`}
+                ${isScrolled ? "gap-0.5" : "gap-3 lg:gap-8"}`}
             >
               {navLinks.map(({ path, label }) => {
                 const active = isActive(path);
@@ -331,8 +332,8 @@ export default function MainLayout({ children }) {
                   <Link
                     key={path}
                     to={path}
-                    className={`font-semibold transition-all duration-300 relative
-                      ${isScrolled ? "text-[13px] px-3.5 py-1.5 rounded-full" : "text-[14px] px-0 py-0"}
+                    className={`whitespace-nowrap font-semibold transition-all duration-300 relative
+                      ${isScrolled ? "text-[13px] px-2 lg:px-3.5 py-1.5 rounded-full" : "text-[14px] px-0 py-0"}
                     `}
                     style={
                       active

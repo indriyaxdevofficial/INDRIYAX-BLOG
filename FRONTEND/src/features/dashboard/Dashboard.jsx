@@ -28,6 +28,7 @@ import { eventsService } from "../events/eventsService";
 import { postsService } from "../posts/postsService";
 import { coursesService } from "../courses/coursesService";
 import { dashboardService } from "./dashboardService";
+import { useAuth } from "../auth/AuthContext";
 import BrandLoader from "../../utils/BrandLoader";
 import { getErrorMessage } from "../../utils/apiMessage";
 
@@ -55,6 +56,7 @@ function ChartTooltip({ active, payload, label }) {
 }
 
 export default function Dashboard() {
+  const { user } = useAuth();
   const [activeTab, setActiveTab] = useState("overview");
   const [isLoading, setIsLoading] = useState(true);
 
@@ -169,6 +171,12 @@ export default function Dashboard() {
             Manage content, events, and platform financials.
           </p>
         </div>
+
+        {user?.role === "ADMIN" && (
+          <Link to="/dashboard/research-hub" className="shrink-0 self-start rounded-full bg-[#0C6E72] px-4 py-2 text-sm font-bold text-white sm:self-center">
+            Manage Research Hub
+          </Link>
+        )}
 
         {/* Tab switcher */}
         <div className="flex bg-indriya-secondary dark:bg-indriya-darkSecondary p-1 rounded-[14px] border border-indriya-border dark:border-indriya-darkBorder gap-0.5 w-full sm:w-auto">

@@ -30,6 +30,7 @@ import EditCourse from "./features/courses/EditCourse";
 import AdminCourseDetail from "./features/dashboard/AdminCourseDetail";
 import ResetPassword from "./features/auth/ResetPassword";
 import ForgotPassword from "./features/auth/ForgotPassword";
+import ResearchHub from "./features/researchHub/ResearchHub";
 
 function App() {
   return (
@@ -41,6 +42,15 @@ function App() {
             <Routes>
               {/* 1. Public Routes */}
               <Route path="/" element={<Home />} />
+              <Route path="/research-hub" element={<ResearchHub />} />
+              <Route
+                path="/dashboard/research-hub"
+                element={
+                  <ProtectedRoute allowedRoles={["ADMIN"]}>
+                    <ResearchHub admin />
+                  </ProtectedRoute>
+                }
+              />
               <Route path="/posts" element={<PostList />} />
               <Route path="/posts/:slug" element={<PostDetail />} />
               <Route path="/events" element={<EventList />} />

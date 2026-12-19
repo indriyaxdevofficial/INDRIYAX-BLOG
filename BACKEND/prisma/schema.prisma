@@ -4,6 +4,24 @@ generator client {
   provider = "prisma-client-js"
 }
 
+model ResearchService {
+  id           String @id @default(cuid())
+  title        String
+  description  String
+  displayOrder Int
+}
+
+model ResearcherProfile {
+  id           String  @id @default(cuid())
+  name         String
+  credentials  String
+  niche        String
+  specialty    String
+  experience   String
+  photoUrl     String?
+  displayOrder Int
+}
+
 datasource db {
   provider  = "postgresql"
   url       = env("DATABASE_URL")

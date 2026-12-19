@@ -21,6 +21,7 @@ export default function ImageUploader({
   folder = 'misc',
   label = 'Upload Image',
   onUploadSuccess,
+  onUploadingChange,
   currentImageUrl = '',
   existingImage = '',
   currentImage = '',
@@ -56,6 +57,7 @@ export default function ImageUploader({
     }
 
     setIsUploading(true);
+    onUploadingChange?.(true);
     const t = toast.loading('Uploading image…');
     try {
       const url = await uploadService.uploadImage(file, folder);
@@ -72,6 +74,7 @@ export default function ImageUploader({
       if (fileInputRef.current) fileInputRef.current.value = '';
     } finally {
       setIsUploading(false);
+      onUploadingChange?.(false);
     }
   };
 
