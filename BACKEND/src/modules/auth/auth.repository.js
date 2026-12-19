@@ -34,7 +34,9 @@ export const authRepository = {
 
   findEnrollmentsByUserId: async (userId) => {
     const enrollments = await prisma.enrollment.findMany({
-      where: { userId },
+      // This endpoint powers "My Event Passes". Course enrollments have no
+      // event relation and must not be treated as event tickets.
+      where: { userId, eventId: { not: null } },
       orderBy: { createdAt: 'desc' },
       include: {
         event: {
@@ -54,7 +56,7 @@ export const authRepository = {
       },
     });
 
-    return enrollments.map((enrollment) => {
+    return enrollments.filter((enrollment) => enrollment.event).map((enrollment) => {
       const { meetingLink, ...eventWithoutLink } = enrollment.event;
       return {
         ...enrollment,
