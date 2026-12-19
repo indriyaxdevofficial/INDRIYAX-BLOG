@@ -166,6 +166,7 @@ model Course {
 
   // Course meta
   learningOutcomes     String[]
+  trailerYoutubeVideoId String?
   prerequisites        String[]
   resourcesDriveLink   String?  // single Google Drive folder link (PDFs, source code, etc.)
 

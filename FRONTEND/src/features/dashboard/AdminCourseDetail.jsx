@@ -10,6 +10,7 @@ import BrandLoader from '../../utils/BrandLoader';
 import { getErrorMessage } from '../../utils/apiMessage';
 
 const ACCENT = '#0C6E72';
+const progressDateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 
 /* ════════════════════════════════════════════
    NOTIFY TOGGLES — email + WhatsApp "sent" flags
@@ -194,6 +195,7 @@ export default function AdminCourseDetail() {
   const [data, setData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [progressFilter, setProgressFilter] = useState('all');
 
   const fetchDetails = async () => {
     try {
@@ -220,8 +222,12 @@ export default function AdminCourseDetail() {
   } = data;
 
   const filteredParticipants = participants.filter((p) => {
-    const q = search.toLowerCase();
-    return p.user.fullName?.toLowerCase().includes(q) || p.user.email?.toLowerCase().includes(q);
+    const q = search.trim().toLowerCase();
+    if (q && ![p.user.fullName, p.user.email, p.contactEmail].some((value) => value?.toLowerCase().includes(q))) return false;
+    if (progressFilter === 'in-progress') return p.completedModules > 0 && !p.completedAll;
+    if (progressFilter === 'awaiting-certificate') return p.completedAll && !p.certificateUrl;
+    if (progressFilter === 'certificate-visible') return p.certificateVisibleToStudent;
+    return true;
   });
 
   return (
@@ -326,6 +332,16 @@ export default function AdminCourseDetail() {
             <span className="text-[11px] font-black px-2 py-0.5 rounded-full" style={{ backgroundColor: 'rgba(12,110,114,0.1)', color: ACCENT }}>{participants.length}</span>
           </h2>
           {participants.length > 0 && (
+            <select aria-label="Filter by course progress" value={progressFilter}
+              onChange={(e) => setProgressFilter(e.target.value)}
+              className="rounded-full border border-indriya-border dark:border-indriya-darkBorder bg-indriya-secondary dark:bg-indriya-darkSecondary px-4 py-2 text-[13px] text-indriya-text dark:text-indriya-darkText">
+              <option value="all">All progress</option>
+              <option value="in-progress">In progress</option>
+              <option value="awaiting-certificate">Ready for a certificate</option>
+              <option value="certificate-visible">Certificate visible</option>
+            </select>
+          )}
+          {participants.length > 0 && (
             <div className="flex items-center gap-2 bg-indriya-secondary dark:bg-indriya-darkSecondary border border-indriya-border dark:border-indriya-darkBorder rounded-full px-3.5 py-2 w-full sm:w-64">
               <Search size={14} className="text-indriya-muted flex-shrink-0" />
               <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search participants…" className="bg-transparent text-[13px] text-indriya-text dark:text-indriya-darkText placeholder:text-indriya-muted outline-none w-full" />
@@ -342,7 +358,7 @@ export default function AdminCourseDetail() {
             <p className="text-[12px] text-indriya-muted dark:text-indriya-darkMuted">Approved registrations will appear here.</p>
           </div>
         ) : filteredParticipants.length === 0 ? (
-          <div className="px-6 py-12 text-center text-[13px] text-indriya-muted dark:text-indriya-darkMuted">No participants match "{search}".</div>
+          <div className="px-6 py-12 text-center text-[13px] text-indriya-muted dark:text-indriya-darkMuted">No participants match the current search and filter.</div>
         ) : (
           <div className="divide-y divide-indriya-border dark:divide-indriya-darkBorder">
             {filteredParticipants.map((p) => (
@@ -363,6 +379,11 @@ export default function AdminCourseDetail() {
                 {/* Course-specific: progress + per-student certificate */}
                 <div className="flex-shrink-0 lg:w-64">
                   <CertificateCell participant={p} onUpdated={fetchDetails} />
+                  <p className="mt-2 text-[11px] text-indriya-muted dark:text-indriya-darkMuted">
+                    {p.lastModuleProgressAt
+                      ? `Last module update: ${progressDateFormat.format(new Date(p.lastModuleProgressAt))}`
+                      : 'No module progress recorded'}
+                  </p>
                 </div>
                 <div className="flex items-center gap-2 flex-shrink-0">
                   <span className="uppercase tracking-[0.08em] font-bold text-[11px] text-indriya-muted dark:text-indriya-darkMuted">Notified:</span>

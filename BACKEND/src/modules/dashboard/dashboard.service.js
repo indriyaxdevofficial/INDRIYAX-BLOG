@@ -119,9 +119,10 @@ export const dashboardService = {
     const data = await dashboardRepository.getCourseDetailsWithStats(courseId);
     if (!data) throw new NotFoundException('Course not found');
 
-    const [approved, completedByUser, pending, rejected] = await Promise.all([
+    const [approved, completedByUser, latestProgressByUser, pending, rejected] = await Promise.all([
       dashboardRepository.getCourseApprovedEnrollments(courseId),
       dashboardRepository.getCompletedCountsByUser(courseId),
+      dashboardRepository.getLatestProgressByUser(courseId),
       dashboardRepository.getPendingForResource('courseId', courseId),
       dashboardRepository.getRejectedForResource('courseId', courseId),
     ]);
@@ -143,6 +144,7 @@ export const dashboardService = {
         whatsappSent: e.whatsappSent,
         // Completion + certificate — so the admin knows who's done and who needs a cert.
         completedModules: done,
+        lastModuleProgressAt: latestProgressByUser.get(e.userId) ?? null,
         totalModules,
         completedAll,
         certificateUrl: e.certificateUrl,          // link the admin has set (or null)

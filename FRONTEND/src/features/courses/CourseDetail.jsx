@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
@@ -16,6 +16,16 @@ import { getErrorMessage } from '../../utils/apiMessage';
 
 const ACCENT = '#0C6E72';
 const FALLBACK_IMG = 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&q=80&w=1200';
+
+function readCompletedLessons(key) {
+  if (!key) return [];
+  try {
+    const saved = JSON.parse(localStorage.getItem(key));
+    return Array.isArray(saved) ? saved : [];
+  } catch {
+    return [];
+  }
+}
 
 /* Format seconds → "12m" / "1h 05m" */
 function fmtDuration(sec) {
@@ -35,6 +45,7 @@ export default function CourseDetail() {
   const [progress, setProgress] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [activeLectureId, setActiveLectureId] = useState(null);
+  const [openTrailerId, setOpenTrailerId] = useState(null);
   const [openModules, setOpenModules] = useState({}); // moduleId -> bool
   const [busyModule, setBusyModule] = useState(null);
 
@@ -95,12 +106,38 @@ export default function CourseDetail() {
     }
   };
 
+  const resumeKey = user?.id && course?.id ? `course-resume:${user.id}:${course.id}` : null;
+  const checklistKey = resumeKey ? `${resumeKey}:completed-lessons` : null;
+  const savedLessons = useMemo(() => readCompletedLessons(checklistKey), [checklistKey]);
+  const [checklist, setChecklist] = useState(null);
+  const completedLessons = new Set(checklist?.key === checklistKey ? checklist.ids : savedLessons);
+
+  const toggleLessonComplete = (lectureId) => {
+    if (!course?.isEnrolled || !checklistKey) return;
+    if (completedLessons.has(lectureId)) completedLessons.delete(lectureId);
+    else completedLessons.add(lectureId);
+    const ids = [...completedLessons];
+    setChecklist({ key: checklistKey, ids });
+    try {
+      localStorage.setItem(checklistKey, JSON.stringify(ids));
+    } catch {
+      toast.error('Lesson checklist could not be saved on this device.');
+    }
+  };
+
   const handleLectureClick = (lectureId) => {
     if (!course?.isEnrolled) {
       if (!user) return navigate('/login');
       return; // not enrolled → lectures aren't playable
     }
     setActiveLectureId(lectureId);
+    const lectureModule = course.modules?.find((module) => module.lectures?.some((lecture) => lecture.id === lectureId));
+    if (lectureModule) setOpenModules((prev) => ({ ...prev, [lectureModule.id]: true }));
+    try {
+      if (resumeKey) localStorage.setItem(resumeKey, lectureId);
+    } catch {
+      // Playback still works when browser storage is unavailable.
+    }
     // Scroll player into view on mobile
     setTimeout(() => {
       document.getElementById('course-player')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -111,7 +148,26 @@ export default function CourseDetail() {
   if (!course) return null;
 
   const enrolled = !!course.isEnrolled;
-  const totalLectures = (course.modules || []).reduce((n, m) => n + (m.lectures?.length || 0), 0);
+  const lectures = (course.modules || []).flatMap((module) => module.lectures || []);
+  const totalLectures = lectures.length;
+  const activeIndex = lectures.findIndex((lecture) => lecture.id === activeLectureId);
+  const nextLecture = activeIndex >= 0 ? lectures[activeIndex + 1] : null;
+  const resumeLearning = () => {
+    let savedId;
+    try {
+      if (resumeKey) savedId = localStorage.getItem(resumeKey);
+    } catch {
+      // Fall back to the syllabus when browser storage is unavailable.
+    }
+    const firstIncomplete = course.modules?.find((module) =>
+      !completedSet.has(module.id) && module.lectures?.length
+    );
+    const lecture = lectures.find(({ id }) => id === savedId && !completedLessons.has(id))
+      || firstIncomplete?.lectures.find(({ id }) => !completedLessons.has(id))
+      || lectures.find(({ id }) => !completedLessons.has(id))
+      || lectures[0];
+    if (lecture) handleLectureClick(lecture.id);
+  };
 
   return (
     <div className="w-full animate-in fade-in duration-500" style={{ fontFamily: "'DM Sans', 'Inter', sans-serif" }}>
@@ -174,7 +230,21 @@ export default function CourseDetail() {
             {/* Active player (enrolled only) */}
             {enrolled && activeLectureId && (
               <div id="course-player">
-                <LecturePlayer lectureId={activeLectureId} onClose={() => setActiveLectureId(null)} />
+                <LecturePlayer key={activeLectureId} lectureId={activeLectureId} onClose={() => setActiveLectureId(null)} />
+                {checklistKey && activeIndex >= 0 && (
+                  <button type="button" onClick={() => toggleLessonComplete(activeLectureId)}
+                    aria-pressed={completedLessons.has(activeLectureId)}
+                    className="mr-2 mt-3 inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold dark:text-white">
+                    <CheckCircle size={16} />
+                    {completedLessons.has(activeLectureId) ? 'Undo lesson completion' : 'Mark lesson complete'}
+                  </button>
+                )}
+                {nextLecture && (
+                  <button type="button" onClick={() => handleLectureClick(nextLecture.id)}
+                    className="mt-3 inline-flex items-center gap-2 rounded-full border px-4 py-2 text-left text-sm font-semibold dark:text-white">
+                    <PlayCircle size={16} className="shrink-0" /> Next lesson: {nextLecture.title}
+                  </button>
+                )}
               </div>
             )}
 
@@ -187,6 +257,26 @@ export default function CourseDetail() {
                 {course.description}
               </div>
             </div>
+
+            {course.trailerYoutubeVideoId && (
+              <section aria-label="Course trailer">
+                <button type="button"
+                  aria-expanded={openTrailerId === course.id}
+                  onClick={() => setOpenTrailerId(openTrailerId === course.id ? null : course.id)}
+                  className="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-bold text-indriya-text dark:text-white">
+                  <PlayCircle size={18} />
+                  {openTrailerId === course.id ? 'Hide course trailer' : 'Watch course trailer'}
+                </button>
+                {openTrailerId === course.id && (
+                  <iframe
+                    src={`https://www.youtube-nocookie.com/embed/${course.trailerYoutubeVideoId}`}
+                    title={`${course.title} trailer`}
+                    className="mt-3 aspect-video w-full rounded-[18px] bg-black"
+                    allowFullScreen
+                  />
+                )}
+              </section>
+            )}
 
             {/* Learning outcomes */}
             {course.learningOutcomes?.length > 0 && (
@@ -268,7 +358,9 @@ export default function CourseDetail() {
                                 className="w-full flex items-center gap-3 px-4 py-3 text-left border-b border-indriya-border dark:border-indriya-darkBorder last:border-b-0 transition-colors hover:bg-[rgba(12,110,114,0.03)]"
                                 style={isActive ? { backgroundColor: 'rgba(12,110,114,0.06)' } : {}}
                               >
-                                {enrolled ? (
+                                {enrolled && completedLessons.has(lec.id) ? (
+                                  <CheckCircle size={16} aria-label="Lesson complete" className="flex-shrink-0 text-emerald-600" />
+                                ) : enrolled ? (
                                   <PlayCircle size={16} className="flex-shrink-0" style={{ color: isActive ? ACCENT : undefined }} />
                                 ) : (
                                   <Lock size={14} className="flex-shrink-0 text-indriya-muted dark:text-indriya-darkMuted" />
@@ -379,6 +471,18 @@ export default function CourseDetail() {
                 {/* ENROLLED → progress + certificate */}
                 {enrolled ? (
                   <div className="space-y-5">
+                    {totalLectures > 0 && (
+                      <button type="button" onClick={resumeLearning}
+                        className="inline-flex w-full items-center justify-center gap-2 rounded-full px-4 py-3 text-sm font-bold text-white"
+                        style={{ backgroundColor: ACCENT }}>
+                        <PlayCircle size={18} /> Continue Learning
+                      </button>
+                    )}
+                    {checklistKey && totalLectures > 0 && (
+                      <p className="text-sm text-indriya-muted dark:text-indriya-darkMuted">
+                        {lectures.filter(({ id }) => completedLessons.has(id)).length}/{totalLectures} lessons checked off on this device
+                      </p>
+                    )}
                     {progress && (
                       <div>
                         <div className="flex items-center justify-between mb-2">

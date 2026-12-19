@@ -67,6 +67,7 @@ export const courseRepository = {
         teacherInstagram: true,
         teacherFacebook: true,
         learningOutcomes: true,
+        trailerYoutubeVideoId: true,
         prerequisites: true,
         resourcesDriveLink: true,
         finalQuizFormUrl: true, // gated in the service before returning

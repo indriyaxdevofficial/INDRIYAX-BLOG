@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 const urlField = (msg) => z.string().url(msg);
+const trailerIdField = z.string().regex(/^[A-Za-z0-9_-]{11}$/, 'Invalid YouTube trailer ID').nullable().optional();
 
 export const createCourseSchema = z.object({
   body: z
@@ -9,6 +10,7 @@ export const createCourseSchema = z.object({
       description: z.string().trim().min(10, 'Description must be at least 10 characters'),
       thumbnail: urlField('Valid thumbnail URL is required').optional().nullable(),
       category: z.string().trim().max(100).optional().nullable(),
+      trailerYoutubeVideoId: trailerIdField,
 
       // Teacher info
       teacherName: z.string().trim().max(120).optional().nullable(),
@@ -52,6 +54,7 @@ export const updateCourseSchema = z.object({
       title: z.string().trim().min(3).max(200).optional(),
       description: z.string().trim().min(10).optional(),
       thumbnail: urlField('Invalid thumbnail URL').optional().nullable(),
+      trailerYoutubeVideoId: trailerIdField,
       category: z.string().trim().max(100).optional().nullable(),
       teacherName: z.string().trim().max(120).optional().nullable(),
       teacherBio: z.string().trim().max(2000).optional().nullable(),

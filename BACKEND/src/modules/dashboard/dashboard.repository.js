@@ -110,8 +110,16 @@ export const dashboardRepository = {
     return new Map(rows.map((r) => [r.userId, r._count.id]));
   },
 
-  // 5a/5b. PENDING enrollments (review queue) — contact + notify flags + the
-  // matching PENDING payment's utr/screenshot for verification.
+  getLatestProgressByUser: async (courseId) => {
+    const rows = await prisma.courseProgress.groupBy({
+      by: ['userId'],
+      where: { courseId },
+      _max: { updatedAt: true },
+    });
+    return new Map(rows.map((row) => [row.userId, row._max.updatedAt]));
+  },
+
+  // Legacy pending enrollments with their payment evidence.
   getPendingForResource: async (key, id) => {
     const enrollments = await prisma.enrollment.findMany({
       where: { [key]: id, status: 'PENDING' },

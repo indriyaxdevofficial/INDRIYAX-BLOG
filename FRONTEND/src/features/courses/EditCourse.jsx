@@ -21,8 +21,21 @@ function extractYouTubeId(input) {
   if (!input) return '';
   const trimmed = input.trim();
   if (/^[A-Za-z0-9_-]{11}$/.test(trimmed)) return trimmed; // already an ID
-  const m = trimmed.match(/(?:v=|\/embed\/|youtu\.be\/|\/v\/|\/shorts\/)([A-Za-z0-9_-]{11})/);
-  return m ? m[1] : trimmed; // fall back to raw (backend will validate)
+  try {
+    const url = new URL(/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);
+    const [, section, pathId] = url.pathname.split('/');
+    const host = url.hostname.toLowerCase();
+    let id;
+    if (host === 'youtu.be') {
+      id = section;
+    } else if (['youtube.com', 'www.youtube.com', 'm.youtube.com', 'www.youtube-nocookie.com'].includes(host)) {
+      if (section === 'watch') id = url.searchParams.get('v');
+      if (['embed', 'v', 'shorts', 'live'].includes(section)) id = pathId;
+    }
+    return /^[A-Za-z0-9_-]{11}$/.test(id || '') ? id : '';
+  } catch {
+    return '';
+  }
 }
 
 const fmtDuration = (sec) => {
@@ -40,6 +53,8 @@ const fieldCls =
 function LectureForm({ initial, onSave, onCancel, busy }) {
   const [title, setTitle] = useState(initial?.title || '');
   const [videoInput, setVideoInput] = useState(initial?.youtubeVideoId || '');
+  const [previewId, setPreviewId] = useState(null);
+  const videoId = extractYouTubeId(videoInput);
   const [minutes, setMinutes] = useState(
     initial?.durationSeconds ? Math.round(initial.durationSeconds / 60) : ''
   );
@@ -48,8 +63,7 @@ function LectureForm({ initial, onSave, onCancel, busy }) {
 
   const submit = () => {
     if (title.trim().length < 2) return toast.error('Lecture title is required (min 2 chars).');
-    const videoId = extractYouTubeId(videoInput);
-    if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) {
+    if (!videoId) {
       return toast.error('Enter a valid YouTube video ID or URL (11-char ID).');
     }
     const payload = { title: title.trim(), youtubeVideoId: videoId };
@@ -65,7 +79,22 @@ function LectureForm({ initial, onSave, onCancel, busy }) {
   return (
     <div className="p-4 rounded-[12px] border border-dashed space-y-3" style={{ borderColor: AMBER, backgroundColor: 'rgba(217,119,6,0.04)' }}>
       <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Lecture title" className={fieldCls} onFocus={focus} onBlur={blur} />
-      <input value={videoInput} onChange={(e) => setVideoInput(e.target.value)} placeholder="YouTube video ID or URL (e.g. dQw4w9WgXcQ)" className={`${fieldCls} font-mono`} onFocus={focus} onBlur={blur} />
+      <input aria-label="YouTube link or video ID" value={videoInput} onChange={(e) => {
+        setVideoInput(e.target.value);
+        setPreviewId(null);
+      }} placeholder="Paste a YouTube link or video ID" className={`${fieldCls} font-mono`} onFocus={focus} onBlur={blur} />
+      <button type="button" disabled={!videoId} onClick={() => setPreviewId(previewId ? null : videoId)}
+        className="text-[13px] font-bold text-indriya-text dark:text-white disabled:opacity-50">
+        {previewId ? 'Hide playback preview' : 'Preview playback'}
+      </button>
+      {previewId && (
+        <iframe
+          className="aspect-video w-full rounded-[10px] bg-black"
+          src={`https://www.youtube-nocookie.com/embed/${previewId}`}
+          title="Lecture playback preview"
+          allowFullScreen
+        />
+      )}
       <div className="grid grid-cols-2 gap-3">
         <input type="number" min={0} value={minutes} onChange={(e) => setMinutes(e.target.value)} placeholder="Duration (min)" className={fieldCls} onFocus={focus} onBlur={blur} />
         <input type="number" min={0} value={order} onChange={(e) => setOrder(e.target.value)} placeholder="Order (0,1,2…)" className={fieldCls} onFocus={focus} onBlur={blur} />
@@ -270,6 +299,7 @@ export default function EditCourse() {
         teacherName: data.teacherName || '',
         teacherBio: data.teacherBio || '',
         learningOutcomes: (data.learningOutcomes || []).join('\n'),
+        trailer: data.trailerYoutubeVideoId || '',
         prerequisites: (data.prerequisites || []).join('\n'),
         resourcesDriveLink: data.resourcesDriveLink || '',
         finalQuizFormUrl: data.finalQuizFormUrl || '',
@@ -301,8 +331,12 @@ export default function EditCourse() {
       if (!Number(form.price) || Number(form.price) <= 0) return toast.error('A paid course needs a price greater than 0.');
     }
 
+    const trailerVideoId = extractYouTubeId(form.trailer);
+    if (form.trailer.trim() && !trailerVideoId) return toast.error('Enter a valid YouTube trailer link or video ID.');
+
     const payload = {
       title: form.title.trim(),
+      trailerYoutubeVideoId: trailerVideoId || null,
       description: form.description.trim(),
       thumbnail: form.thumbnail || undefined,
       category: form.category.trim() || undefined,
@@ -424,6 +458,14 @@ export default function EditCourse() {
           <label className={label}>Learning outcomes (one per line)</label>
           <textarea rows={3} value={form.learningOutcomes} onChange={(e) => set('learningOutcomes', e.target.value)} className={`${field} resize-y`} onFocus={focus} onBlur={blur} />
         </div>
+        <label className="block space-y-2">
+          <span className="block text-sm font-bold text-indriya-text dark:text-white">Public course trailer (optional)</span>
+          <input value={form.trailer} onChange={(e) => set('trailer', e.target.value)}
+            placeholder="YouTube trailer link or video ID" className={field} />
+          <span className="block text-xs text-indriya-muted dark:text-indriya-darkMuted">
+            Anyone can watch this on the published course page. Use a separate trailer video, not a paid lecture.
+          </span>
+        </label>
         <div>
           <label className={label}>Prerequisites (one per line)</label>
           <textarea rows={2} value={form.prerequisites} onChange={(e) => set('prerequisites', e.target.value)} className={`${field} resize-y`} onFocus={focus} onBlur={blur} />
