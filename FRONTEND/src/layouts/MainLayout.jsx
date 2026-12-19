@@ -12,11 +12,16 @@ import {
   LayoutDashboard,
   User,
   ChevronDown,
+  Check,
 } from "lucide-react";
 import Lenis from "lenis";
 
 /* Brand accent — matches Home / About / Contact */
 const ACCENT = "#0C6E72";
+const researchLinks = [
+  { label: "Services", path: "/research-hub/services" },
+  { label: "Directories", path: "/research-hub/researchers" },
+];
 
 /* ─────────────────────────────────────────────
    Avatar — shows photo if present, else initials.
@@ -358,8 +363,14 @@ export default function MainLayout({ children }) {
                     {isResearchMenuOpen && (
                       <div id="research-desktop-menu" className="absolute left-1/2 top-full z-50 w-56 -translate-x-1/2 pt-4">
                         <div className="rounded-[18px] border border-indriya-border bg-white p-2 shadow-xl dark:border-indriya-darkBorder dark:bg-indriya-darkCard">
-                          <Link to="/research-hub/services" onClick={() => setIsResearchMenuOpen(false)} className="block rounded-xl px-3 py-2.5 text-[13px] font-semibold hover:bg-indriya-secondary dark:hover:bg-indriya-darkSecondary">Services</Link>
-                          <Link to="/research-hub/researchers" onClick={() => setIsResearchMenuOpen(false)} className="block rounded-xl px-3 py-2.5 text-[13px] font-semibold hover:bg-indriya-secondary dark:hover:bg-indriya-darkSecondary">Directories</Link>
+                          {researchLinks.map(({ label: itemLabel, path: itemPath }) => {
+                            const selected = isActive(itemPath);
+                            return <Link key={itemPath} to={itemPath} aria-current={selected ? 'page' : undefined}
+                              onClick={() => setIsResearchMenuOpen(false)}
+                              className={`flex items-center justify-between rounded-xl px-3 py-2.5 text-[13px] font-semibold transition-colors ${selected ? 'bg-[#0C6E72]/10 text-[#0C6E72]' : 'text-indriya-text hover:bg-indriya-secondary dark:text-indriya-darkText dark:hover:bg-indriya-darkSecondary'}`}>
+                              {itemLabel}{selected && <Check size={15} aria-hidden="true" />}
+                            </Link>;
+                          })}
                         </div>
                       </div>
                     )}
@@ -540,9 +551,14 @@ export default function MainLayout({ children }) {
                     </button>
                     {isResearchMenuOpen && (
                       <div id="research-mobile-menu" className="ml-3 border-l border-indriya-border pl-3 dark:border-indriya-darkBorder">
-                        {[["Services", "/research-hub/services"], ["Directories", "/research-hub/researchers"]].map(([text, to]) => (
-                          <Link key={to} to={to} onClick={() => { setIsMobileMenuOpen(false); setIsResearchMenuOpen(false); }} className="block rounded-xl px-3 py-2.5 text-[14px] font-semibold text-indriya-muted dark:text-indriya-darkMuted">{text}</Link>
-                        ))}
+                        {researchLinks.map(({ label: itemLabel, path: itemPath }) => {
+                          const selected = isActive(itemPath);
+                          return <Link key={itemPath} to={itemPath} aria-current={selected ? 'page' : undefined}
+                            onClick={() => { setIsMobileMenuOpen(false); setIsResearchMenuOpen(false); }}
+                            className={`flex items-center justify-between rounded-xl px-3 py-2.5 text-[14px] font-semibold ${selected ? 'bg-[#0C6E72]/10 text-[#0C6E72]' : 'text-indriya-muted dark:text-indriya-darkMuted'}`}>
+                            {itemLabel}{selected && <Check size={15} aria-hidden="true" />}
+                          </Link>;
+                        })}
                       </div>
                     )}
                   </div>
