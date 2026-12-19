@@ -67,12 +67,9 @@ export default function EditEvent() {
     date: '',
     isFree: true,
     price: '',
-    upiId: '',
-    upiNumber: '',
   });
 
   const [thumbnailUrl, setThumbnailUrl] = useState('');
-  const [qrCodeUrl, setQrCodeUrl] = useState('');
 
   useEffect(() => {
     const fetchEvent = async () => {
@@ -90,11 +87,8 @@ export default function EditEvent() {
           date: formattedDate,
           isFree: data.isFree,
           price: data.price || '',
-          upiId: data.upiId || '',
-          upiNumber: data.upiNumber || '',
         });
         setThumbnailUrl(data.thumbnail || '');
-        setQrCodeUrl(data.qrCodeUrl || '');
       } catch (err) {
         toast.error(getErrorMessage(err, 'Failed to load event data.'));
         navigate('/dashboard');
@@ -113,8 +107,7 @@ export default function EditEvent() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!thumbnailUrl) return toast.error('Please upload an event thumbnail.');
-    if (!formData.isFree && (!formData.price || !qrCodeUrl || !formData.upiId)) {
-      return toast.error('Paid events require a Price, UPI ID, and a QR Code.');
+    if (!formData.isFree && Number(formData.price) <= 0) {
     }
 
     setIsSubmitting(true);
@@ -125,7 +118,6 @@ export default function EditEvent() {
         date: formData.date ? new Date(formData.date).toISOString() : undefined,
         price: formData.isFree ? 0 : Number(formData.price),
         thumbnail: thumbnailUrl,
-        qrCodeUrl: formData.isFree ? undefined : qrCodeUrl,
         venue: formData.type === 'ONLINE' ? 'Online Event' : formData.venue,
         meetingLink: formData.type === 'ONLINE' ? formData.meetingLink : undefined,
       };
@@ -255,13 +247,6 @@ export default function EditEvent() {
                   <div>
                     <label className={labelClasses}>Price (₹)</label>
                     <input type="number" min="1" name="price" value={formData.price} onChange={handleChange} className={inputClasses} {...focusProps} />
-                  </div>
-                  <div>
-                    <label className={labelClasses}>UPI ID</label>
-                    <input name="upiId" value={formData.upiId} onChange={handleChange} className={inputClasses} {...focusProps} />
-                  </div>
-                  <div className="sm:col-span-2">
-                    <ImageUploader label="Upload Payment QR Code" folder="qrcodes" onUploadSuccess={(url) => setQrCodeUrl(url)} existingImage={qrCodeUrl} />
                   </div>
                 </div>
               )}

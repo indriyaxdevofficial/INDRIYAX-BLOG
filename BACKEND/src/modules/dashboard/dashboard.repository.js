@@ -125,7 +125,7 @@ export const dashboardRepository = {
 
     // Attach the current PENDING payment (utr/screenshot/amount) per user.
     const payments = await prisma.payment.findMany({
-      where: { [key]: id, status: 'PENDING' },
+      where: { [key]: id, status: 'PENDING', razorpayOrderId: null },
       select: { id: true, userId: true, utr: true, screenshotUrl: true, amount: true },
     });
     const payByUser = new Map(payments.map((p) => [p.userId, p]));

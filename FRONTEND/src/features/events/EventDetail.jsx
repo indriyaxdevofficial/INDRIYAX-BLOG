@@ -180,7 +180,7 @@ export default function EventDetail() {
                 <div className="flex items-center justify-between">
                   <h3 className="text-[17px] font-bold text-indriya-text dark:text-indriya-darkText">
                     {status === 'APPROVED' ? 'Your enrollment'
-                      : status === 'PENDING' ? 'Under review'
+                      : status === 'PENDING' ? 'Previous payment pending'
                       : event.isFree ? 'Reserve your spot' : 'Enroll now'}
                   </h3>
                   {event.isFree ? (
@@ -252,16 +252,10 @@ export default function EventDetail() {
                     <div className="w-12 h-12 rounded-full flex items-center justify-center mb-4" style={{ backgroundColor: 'rgba(217,119,6,0.1)' }}>
                       <Clock size={22} style={{ color: '#d97706' }} />
                     </div>
-                    <p className="text-[15px] font-bold text-indriya-text dark:text-indriya-darkText mb-1">Payment under review</p>
+                    <p className="text-[15px] font-bold text-indriya-text dark:text-indriya-darkText mb-1">Previous manual payment</p>
                     <p className="text-[13px] text-indriya-muted dark:text-indriya-darkMuted mb-5 leading-relaxed">
-                      You've already submitted a payment for this event. Our team is verifying it — you'll be notified once it's approved.
+                      You've already submitted a payment for this event. Contact support to resolve it before paying again.
                     </p>
-                    <div
-                      className="w-full flex items-center justify-center gap-2 py-3 rounded-[14px] text-[13px] font-bold cursor-not-allowed"
-                      style={{ backgroundColor: 'rgba(217,119,6,0.1)', color: '#d97706' }}
-                    >
-                      <Clock size={14} /> Awaiting Verification
-                    </div>
                     <button
                       onClick={() => navigate('/profile')}
                       className="mt-4 text-[13px] font-bold hover:underline" style={{ color: ACCENT }}
@@ -285,7 +279,6 @@ export default function EventDetail() {
                     resource={event}
                     resourceType="event"
                     resourceId={event.id}
-                    isRetry={status === 'REJECTED'}
                     onSuccess={() => navigate('/profile')}
                   />
                 )}

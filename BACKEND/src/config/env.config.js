@@ -37,6 +37,11 @@ export const config = {
   frontendUrl: process.env.FRONTEND_URL || 'http://localhost:3000',
   databaseUrl: process.env.DATABASE_URL,
   directUrl: process.env.DIRECT_URL,
+  razorpay: {
+    keyId: process.env.RAZORPAY_KEY_ID?.trim(),
+    keySecret: process.env.RAZORPAY_KEY_SECRET?.trim(),
+    webhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET,
+  },
   supabase: {
     jwtSecret: process.env.SUPABASE_JWT_SECRET,
     url: process.env.SUPABASE_URL,

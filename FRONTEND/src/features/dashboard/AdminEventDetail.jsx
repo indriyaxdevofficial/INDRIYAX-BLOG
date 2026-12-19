@@ -6,9 +6,8 @@ import {
   ArrowLeft, Search, Mail, MessageCircle, AlertTriangle,
 } from 'lucide-react';
 import { dashboardService } from './dashboardService';
-import { paymentsService } from '../payments/paymentsService';
 import BrandLoader from '../../utils/BrandLoader';
-import { getErrorMessage, getSuccessMessage } from '../../utils/apiMessage';
+import { getErrorMessage } from '../../utils/apiMessage';
 
 const ACCENT = '#0C6E72';
 
@@ -98,9 +97,6 @@ export default function AdminEventDetail() {
   const { eventId } = useParams();
   const [data, setData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [rejectingPaymentId, setRejectingPaymentId] = useState(null);
-  const [rejectionReason, setRejectionReason] = useState('');
   const [search, setSearch] = useState('');
 
   const fetchDetails = async () => {
@@ -115,37 +111,6 @@ export default function AdminEventDetail() {
   };
 
   useEffect(() => { fetchDetails(); }, [eventId]);
-
-  const handleApprove = async (paymentId) => {
-    setIsProcessing(true);
-    const t = toast.loading('Approving payment…');
-    try {
-      const res = await paymentsService.reviewPayment(paymentId, { status: 'SUCCESS' });
-      toast.success(getSuccessMessage(res, 'Payment approved.'), { id: t });
-      fetchDetails();
-    } catch (e) {
-      toast.error(getErrorMessage(e, 'Failed to approve.'), { id: t });
-    } finally { setIsProcessing(false); }
-  };
-
-  const handleReject = async (e) => {
-    e.preventDefault();
-    const reason = rejectionReason.trim();
-    if (!reason) return toast.error('Rejection reason is required.');
-    if (reason.length < 5) return toast.error('Rejection reason must be at least 5 characters.');
-    if (reason.length > 500) return toast.error('Rejection reason must be 500 characters or fewer.');
-    setIsProcessing(true);
-    const t = toast.loading('Rejecting payment…');
-    try {
-      const res = await paymentsService.reviewPayment(rejectingPaymentId, { status: 'REJECTED', rejectionReason: reason });
-      toast.success(getSuccessMessage(res, 'Payment rejected.'), { id: t });
-      setRejectingPaymentId(null);
-      setRejectionReason('');
-      fetchDetails();
-    } catch (e) {
-      toast.error(getErrorMessage(e, 'Failed to reject.'), { id: t });
-    } finally { setIsProcessing(false); }
-  };
 
   if (isLoading) return <BrandLoader label="Loading event details…" />;
   if (!data) return null;
@@ -202,14 +167,14 @@ export default function AdminEventDetail() {
         ))}
       </div>
 
-      {/* ── Pending Payments ── */}
+      {/* ── Unresolved Manual Payments ── */}
       <div className="bg-indriya-card dark:bg-indriya-darkCard border border-indriya-border dark:border-indriya-darkBorder rounded-[20px] overflow-hidden" style={{ boxShadow: '0 2px 16px rgba(0,0,0,0.05)' }}>
         <div className="px-6 py-4 border-b border-indriya-border dark:border-indriya-darkBorder flex items-center gap-2">
           <div className="w-7 h-7 rounded-[8px] flex items-center justify-center" style={{ backgroundColor: 'rgba(217,119,6,0.1)' }}>
             <Clock size={14} style={{ color: '#d97706' }} />
           </div>
           <h2 className="text-[14px] font-bold text-indriya-text dark:text-indriya-darkText flex items-center">
-            Pending Payments
+            Unresolved Manual Payments
             {pendingRequests.length > 0 && (
               <span className="ml-2 text-[11px] font-black px-2 py-0.5 rounded-full" style={{ backgroundColor: 'rgba(217,119,6,0.12)', color: '#d97706' }}>{pendingRequests.length}</span>
             )}
@@ -222,7 +187,7 @@ export default function AdminEventDetail() {
               <CheckCircle size={22} style={{ color: '#10b981' }} />
             </div>
             <p className="text-[13px] font-semibold text-indriya-text dark:text-indriya-darkText mb-1">All caught up</p>
-            <p className="text-[12px] text-indriya-muted dark:text-indriya-darkMuted">No pending verifications at this time.</p>
+            <p className="text-[12px] text-indriya-muted dark:text-indriya-darkMuted">No unresolved manual payments.</p>
           </div>
         ) : (
           <div className="divide-y divide-indriya-border dark:divide-indriya-darkBorder">
@@ -241,15 +206,6 @@ export default function AdminEventDetail() {
                     <a href={req.screenshotUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:underline font-semibold text-[12px] flex-shrink-0" style={{ color: ACCENT }}>
                       Proof <ExternalLink size={12} />
                     </a>
-                  </div>
-                  {/* Actions */}
-                  <div className="flex items-center gap-2 flex-shrink-0">
-                    <button onClick={() => handleApprove(req.paymentId)} disabled={isProcessing} className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[12px] font-bold transition-all hover:scale-[0.97] disabled:opacity-50" style={{ backgroundColor: 'rgba(16,185,129,0.1)', color: '#059669' }}>
-                      <CheckCircle size={13} /> Approve
-                    </button>
-                    <button onClick={() => setRejectingPaymentId(req.paymentId)} disabled={isProcessing} className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[12px] font-bold transition-all hover:scale-[0.97] disabled:opacity-50" style={{ backgroundColor: 'rgba(239,68,68,0.1)', color: '#ef4444' }}>
-                      <XCircle size={13} /> Reject
-                    </button>
                   </div>
                 </div>
                 {/* Notify */}
@@ -358,29 +314,6 @@ export default function AdminEventDetail() {
         </div>
       )}
 
-      {/* ── Rejection Modal ── */}
-      {rejectingPaymentId && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="bg-indriya-card dark:bg-indriya-darkCard border border-indriya-border dark:border-indriya-darkBorder rounded-[24px] w-full max-w-md p-7 shadow-2xl animate-in zoom-in-95 duration-200">
-            <div className="flex items-center gap-3 mb-1">
-              <div className="w-9 h-9 rounded-[10px] flex items-center justify-center" style={{ backgroundColor: 'rgba(239,68,68,0.1)' }}>
-                <XCircle size={16} style={{ color: '#ef4444' }} />
-              </div>
-              <h3 className="text-[17px] font-bold text-indriya-text dark:text-indriya-darkText">Reject Payment</h3>
-            </div>
-            <p className="text-[13px] text-indriya-muted dark:text-indriya-darkMuted mb-5 ml-12">Provide a reason — this will be shown to the user.</p>
-            <form onSubmit={handleReject} className="flex flex-col gap-4">
-              <textarea required rows={4} maxLength={500} value={rejectionReason} onChange={(e) => setRejectionReason(e.target.value)} placeholder="e.g. UTR number does not match our bank records." className="w-full px-4 py-3 bg-indriya-secondary dark:bg-indriya-darkSecondary border border-indriya-border dark:border-indriya-darkBorder rounded-[14px] text-[13px] text-indriya-text dark:text-indriya-darkText placeholder:text-indriya-muted focus:outline-none resize-none transition-colors" onFocus={(e) => (e.target.style.borderColor = '#ef4444')} onBlur={(e) => (e.target.style.borderColor = '')} />
-              <div className="flex items-center justify-end gap-3">
-                <button type="button" onClick={() => { setRejectingPaymentId(null); setRejectionReason(''); }} className="px-4 py-2 text-[13px] font-semibold text-indriya-muted dark:text-indriya-darkMuted hover:text-indriya-text dark:hover:text-indriya-darkText hover:bg-indriya-secondary dark:hover:bg-indriya-darkSecondary rounded-full transition-colors">Cancel</button>
-                <button type="submit" disabled={isProcessing} className="px-5 py-2 text-white text-[13px] font-bold rounded-full transition-all hover:scale-[0.97] disabled:opacity-60" style={{ backgroundColor: '#ef4444' }}>
-                  {isProcessing ? 'Processing…' : 'Confirm Rejection'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

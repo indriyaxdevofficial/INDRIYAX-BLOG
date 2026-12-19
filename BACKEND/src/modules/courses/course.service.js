@@ -28,10 +28,10 @@ const handleSlugCollision = (err) => {
 
 const assertPaidCourseComplete = (state) => {
   if (state.isFree === false) {
-    const ok = state.price != null && state.price > 0 && !!state.qrCodeUrl && !!state.upiId;
+    const ok = state.price != null && state.price > 0;
     if (!ok) {
       throw new BadRequestException(
-        'Paid courses require a price greater than 0, a QR code URL, and a UPI ID.'
+        'Paid courses require a price greater than 0.'
       );
     }
   }

@@ -37,9 +37,6 @@ export default function CreateCourse() {
   // Pricing
   const [isFree, setIsFree] = useState(true);
   const [price, setPrice] = useState('');
-  const [qrCodeUrl, setQrCodeUrl] = useState('');
-  const [upiId, setUpiId] = useState('');
-  const [upiNumber, setUpiNumber] = useState('');
 
   // Publishing
   const [isPublished, setIsPublished] = useState(false);
@@ -53,8 +50,6 @@ export default function CreateCourse() {
 
     if (!isFree) {
       if (!Number(price) || Number(price) <= 0) return toast.error('A paid course needs a price greater than 0.');
-      if (!qrCodeUrl) return toast.error('A paid course needs a UPI QR code image.');
-      if (!upiId.trim()) return toast.error('A paid course needs a UPI ID.');
     }
 
     // Build payload with only meaningful fields (backend rejects unknowns)
@@ -79,9 +74,6 @@ export default function CreateCourse() {
 
     if (!isFree) {
       payload.price = Number(price);
-      payload.qrCodeUrl = qrCodeUrl;
-      payload.upiId = upiId.trim();
-      if (upiNumber.trim()) payload.upiNumber = upiNumber.trim();
     }
 
     setIsSaving(true);
@@ -211,25 +203,13 @@ export default function CreateCourse() {
             <div className="space-y-5 pt-2">
               <div className="flex items-start gap-3 p-3.5 rounded-[12px] text-[12px]" style={{ backgroundColor: 'rgba(217,119,6,0.08)', color: AMBER }}>
                 <Info className="flex-shrink-0 mt-0.5" size={15} />
-                <p>Paid courses require a price, a UPI QR image, and a UPI ID. Students pay manually and you verify each payment.</p>
+                <p>Students pay through Razorpay and enroll automatically after payment confirmation.</p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className={label}>Price (₹) *</label>
                   <input type="number" min={1} value={price} onChange={(e) => setPrice(e.target.value)} placeholder="1999" className={field} onFocus={focus} onBlur={blur} />
                 </div>
-                <div>
-                  <label className={label}>UPI ID *</label>
-                  <input value={upiId} onChange={(e) => setUpiId(e.target.value)} placeholder="indriyax@ybl" className={field} onFocus={focus} onBlur={blur} />
-                </div>
-              </div>
-              <div>
-                <label className={label}>UPI contact number</label>
-                <input value={upiNumber} onChange={(e) => setUpiNumber(e.target.value)} placeholder="9876543210 (optional)" className={field} onFocus={focus} onBlur={blur} />
-              </div>
-              <div>
-                <label className={label}>UPI QR code *</label>
-                <ImageUploader label="" folder="courses" onUploadSuccess={(url) => setQrCodeUrl(url)} />
               </div>
             </div>
           )}

@@ -275,9 +275,6 @@ export default function EditCourse() {
         finalQuizFormUrl: data.finalQuizFormUrl || '',
         isFree: !!data.isFree,
         price: data.price || '',
-        qrCodeUrl: data.qrCodeUrl || '',
-        upiId: data.upiId || '',
-        upiNumber: data.upiNumber || '',
         isPublished: !!data.isPublished,
         isActive: data.isActive !== false,
       });
@@ -302,8 +299,6 @@ export default function EditCourse() {
     if (form.description.trim().length < 10) return toast.error('Description must be at least 10 characters.');
     if (!form.isFree) {
       if (!Number(form.price) || Number(form.price) <= 0) return toast.error('A paid course needs a price greater than 0.');
-      if (!form.qrCodeUrl) return toast.error('A paid course needs a UPI QR code.');
-      if (!form.upiId.trim()) return toast.error('A paid course needs a UPI ID.');
     }
 
     const payload = {
@@ -323,9 +318,6 @@ export default function EditCourse() {
     };
     if (!form.isFree) {
       payload.price = Number(form.price);
-      payload.qrCodeUrl = form.qrCodeUrl;
-      payload.upiId = form.upiId.trim();
-      payload.upiNumber = form.upiNumber.trim() || undefined;
     }
 
     setIsSaving(true);
@@ -462,19 +454,6 @@ export default function EditCourse() {
                 <label className={label}>Price (₹) *</label>
                 <input type="number" min={1} value={form.price} onChange={(e) => set('price', e.target.value)} className={field} onFocus={focus} onBlur={blur} />
               </div>
-              <div>
-                <label className={label}>UPI ID *</label>
-                <input value={form.upiId} onChange={(e) => set('upiId', e.target.value)} className={field} onFocus={focus} onBlur={blur} />
-              </div>
-            </div>
-            <div>
-              <label className={label}>UPI contact number</label>
-              <input value={form.upiNumber} onChange={(e) => set('upiNumber', e.target.value)} className={field} onFocus={focus} onBlur={blur} />
-            </div>
-            <div>
-              <label className={label}>UPI QR code *</label>
-              {form.qrCodeUrl && <img src={form.qrCodeUrl} alt="QR" className="w-32 h-32 object-contain rounded-[12px] mb-3 bg-white p-2 border border-indriya-border dark:border-indriya-darkBorder" />}
-              <ImageUploader label={form.qrCodeUrl ? 'Replace QR code' : 'Upload QR code'} folder="courses" onUploadSuccess={(url) => set('qrCodeUrl', url)} existingImage={form.qrCodeUrl} />
             </div>
           </div>
         )}

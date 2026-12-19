@@ -1,9 +1,9 @@
 import { Router } from 'express';
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
-import { createPayment, reviewPayment } from './payment.controller.js';
+import { createPayment, getPaymentStatus } from './payment.controller.js';
 import { validate } from '../../middlewares/validate.middleware.js';
-import { createPaymentSchema, reviewPaymentSchema } from './payment.validator.js';
-import { protect, restrictTo } from '../../middlewares/auth.middleware.js';
+import { createPaymentSchema, paymentStatusSchema } from './payment.validator.js';
+import { protect } from '../../middlewares/auth.middleware.js';
 
 const router = Router();
 
@@ -29,7 +29,7 @@ const submitPaymentLimiter = rateLimit({
   },
 });
 
-// POST /api/v1/payments (Users submitting payments)
+// POST /api/v1/payments (Create or resume checkout)
 router.post(
   '/',
   protect,
@@ -38,13 +38,6 @@ router.post(
   createPayment
 );
 
-// PATCH /api/v1/payments/:id/review (Admins verifying payments)
-router.patch(
-  '/:id/review',
-  protect,
-  restrictTo('ADMIN'),
-  validate(reviewPaymentSchema),
-  reviewPayment
-);
+router.get('/:id', protect, validate(paymentStatusSchema), getPaymentStatus);
 
 export default router;

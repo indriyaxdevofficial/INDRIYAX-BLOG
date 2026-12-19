@@ -40,7 +40,7 @@ function Avatar({ url, name, size = 96 }) {
 
 /* ─── Status config ─── */
 const STATUS = {
-  PENDING: { label: 'Pending Review', icon: Clock, color: '#d97706', bg: 'rgba(217,119,6,0.1)' },
+  PENDING: { label: 'Previous Payment Pending', icon: Clock, color: '#d97706', bg: 'rgba(217,119,6,0.1)' },
   REJECTED: { label: 'Not Approved', icon: AlertTriangle, color: '#ef4444', bg: 'rgba(239,68,68,0.1)' },
   APPROVED: { label: 'Verified Access', icon: ShieldCheck, color: '#059669', bg: 'rgba(16,185,129,0.1)' },
 };

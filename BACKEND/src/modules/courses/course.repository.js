@@ -72,9 +72,6 @@ export const courseRepository = {
         finalQuizFormUrl: true, // gated in the service before returning
         isFree: true,
         price: true,
-        qrCodeUrl: true,
-        upiId: true,
-        upiNumber: true,
         isPublished: true,
         isActive: true,
         createdAt: true,

@@ -1,20 +1,16 @@
 import { z } from 'zod';
 import { EventType } from '@prisma/client';
 
-// Shared conditional rule: a paid event must carry price>0 + qrCodeUrl + upiId.
-// On CREATE all fields are present, so this fully validates. On UPDATE it only
-// catches requests that include isFree:false alongside the other fields; the
-// "isFree:false sent alone" case needs the existing DB row and is enforced in
-// the service layer.
+// PATCH validates merged pricing in the service layer.
 const paidEventRefinement = (data) => {
   if (data.isFree === false) {
-    return data.price != null && data.price > 0 && !!data.qrCodeUrl && !!data.upiId;
+    return data.price != null && data.price > 0;
   }
   return true;
 };
 const paidEventRefinementOptions = {
   message:
-    'Paid events require a price greater than 0, a QR code image URL, and a UPI ID.',
+    'Paid events require a price greater than 0.',
   path: ['isFree'], // lets the frontend highlight the billing section
 };
 
@@ -39,7 +35,7 @@ export const createEventSchema = z.object({
 
       // Payment fields
       isFree: z.boolean().default(true),
-      price: z.number().min(0, 'Price cannot be negative').default(0),
+      price: z.number().int().min(0, 'Price cannot be negative').default(0),
       qrCodeUrl: z.string().url('Valid QR code URL is required').optional().nullable(),
       upiId: z.string().trim().optional().nullable(),
       upiNumber: z.string().trim().optional().nullable(),
@@ -69,14 +65,10 @@ export const updateEventSchema = z.object({
 
       // Payment fields
       isFree: z.boolean().optional(),
-      price: z.number().min(0).optional(),
+      price: z.number().int().min(0).optional(),
       qrCodeUrl: z.string().url().optional().nullable(),
       upiId: z.string().trim().optional().nullable(),
       upiNumber: z.string().trim().optional().nullable(),
     })
-    .strict()
-    // Catches the case where isFree:false is sent together with the payment
-    // fields in one request. The merge-against-existing-event check lives in
-    // the service (a stateless schema can't see the current DB row).
-    .refine(paidEventRefinement, paidEventRefinementOptions),
+    .strict(),
 });

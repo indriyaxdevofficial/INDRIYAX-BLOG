@@ -316,6 +316,13 @@ model Payment {
   courseId        String?
   course          Course?       @relation(fields: [courseId], references: [id], onDelete: Restrict)
 
+  checkoutKey      String?       @unique
+  razorpayOrderId   String?       @unique
+  razorpayPaymentId String?       @unique
+  checkoutEmail    String?
+  checkoutPhone    String?
+
+  // Retained for historical manual payments.
   utr             String?       @unique
   screenshotUrl   String?
 

@@ -1,142 +1,56 @@
-import { Prisma } from '@prisma/client';
+﻿import { Prisma } from '@prisma/client';
 import prisma from '../../config/prisma.config.js';
-import { ConflictException } from '../../shared/exceptions/index.js';
 
-const enrollmentWhereUnique = (userId, { eventId, courseId }) =>
+const enrollmentKey = (userId, { eventId, courseId }) =>
   eventId
     ? { userId_eventId: { userId, eventId } }
     : { userId_courseId: { userId, courseId } };
 
 export const paymentRepository = {
-  findEventById: async (eventId) => {
-    return prisma.event.findUnique({ where: { id: eventId } });
-  },
+  findEventById: (id) => prisma.event.findUnique({ where: { id } }),
+  findCourseById: (id) => prisma.course.findUnique({ where: { id } }),
 
-  findCourseById: async (courseId) => {
-    return prisma.course.findUnique({
-      where: { id: courseId },
-      select: { id: true, isFree: true, price: true, isActive: true, isPublished: true },
-    });
-  },
+  findEnrollment: (userId, resource) =>
+    prisma.enrollment.findUnique({ where: enrollmentKey(userId, resource) }),
 
-  findEnrollment: async (userId, ids) => {
-    return prisma.enrollment.findUnique({
-      where: enrollmentWhereUnique(userId, ids),
-    });
-  },
+  findCheckout: (checkoutKey) => prisma.payment.findUnique({ where: { checkoutKey } }),
 
-  findPaymentById: async (paymentId) => {
-    return prisma.payment.findUnique({ where: { id: paymentId } });
-  },
+  findByOrder: (razorpayOrderId) => prisma.payment.findUnique({ where: { razorpayOrderId } }),
 
-  createOrRetryPaymentAndEnrollment: async (data) => {
-    const ids = { eventId: data.eventId, courseId: data.courseId };
+  findOwnedCheckout: (id, userId) => prisma.payment.findFirst({
+    where: { id, userId, razorpayOrderId: { not: null } },
+    select: { status: true },
+  }),
 
-    // Payment row: NO contact fields anymore (they live on the enrollment).
-    const paymentData = {
-      userId: data.userId,
-      eventId: data.eventId,
-      courseId: data.courseId,
-      amount: data.amount,
-      utr: data.utr,
-      screenshotUrl: data.screenshotUrl,
-      status: 'PENDING',
-    };
-
-    // Contact fields go on the enrollment.
-    const enrollmentContact = {
-      contactEmail: data.contactEmail,
-      whatsappNumber: data.whatsappNumber,
-    };
-
+  saveCheckout: async (data) => {
     try {
-      return await prisma.$transaction(async (tx) => {
-        const existing = await tx.enrollment.findUnique({
-          where: enrollmentWhereUnique(data.userId, ids),
-        });
-
-        if (existing) {
-          if (existing.status === 'PENDING') {
-            throw new ConflictException(
-              'You already have a payment pending verification for this.'
-            );
-          }
-          if (existing.status === 'APPROVED') {
-            throw new ConflictException('You are already enrolled in this.');
-          }
-          // REJECTED → recycle enrollment to PENDING, refresh contact info, new payment.
-          const enrollment = await tx.enrollment.update({
-            where: enrollmentWhereUnique(data.userId, ids),
-            data: { status: 'PENDING', ...enrollmentContact },
-          });
-          const payment = await tx.payment.create({ data: paymentData });
-          return { payment, enrollment, retried: true };
-        }
-
-        // First-time submission.
-        const payment = await tx.payment.create({ data: paymentData });
-        const enrollment = await tx.enrollment.create({
-          data: {
-            userId: data.userId,
-            eventId: data.eventId,
-            courseId: data.courseId,
-            status: 'PENDING',
-            ...enrollmentContact,
-          },
-        });
-        return { payment, enrollment, retried: false };
-      });
-    } catch (err) {
-      if (err instanceof ConflictException) throw err;
-
-      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
-        const target = err.meta?.target;
-        const fields = Array.isArray(target) ? target.join(',') : String(target || '');
-        if (fields.includes('utr')) {
-          throw new ConflictException(
-            'This UTR / transaction reference has already been used.'
-          );
-        }
-        throw new ConflictException('A payment for this is already being processed.');
+      return await prisma.payment.create({ data });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        // Concurrent requests may create unused gateway orders, but only the
+        // order persisted under this unique checkout key is ever exposed.
+        const existing = await paymentRepository.findCheckout(data.checkoutKey);
+        if (existing) return existing;
       }
-      throw err;
+      throw error;
     }
   },
 
-  reviewPaymentTransition: async (data) => {
-    const ids = { eventId: data.eventId, courseId: data.courseId };
-
-    return prisma.$transaction(async (tx) => {
-      const updated = await tx.payment.updateMany({
-        where: { id: data.paymentId, status: 'PENDING' },
-        data: {
-          status: data.status,
-          reviewedById: data.adminId,
-          reviewedAt: new Date(),
-          rejectionReason: data.rejectionReason,
-        },
-      });
-
-      if (updated.count === 0) return null;
-
-      await tx.enrollment.update({
-        where: enrollmentWhereUnique(data.userId, ids),
-        data: { status: data.enrollmentStatus },
-      });
-
-      const payment = await tx.payment.findUnique({
-        where: { id: data.paymentId },
-        include: {
-          user: { select: { email: true, fullName: true } },
-          event: { select: { title: true } },
-          course: { select: { title: true } },
-        },
-      });
-      const enrollment = await tx.enrollment.findUnique({
-        where: enrollmentWhereUnique(data.userId, ids),
-      });
-
-      return { payment, enrollment };
+  confirmCapture: (payment, razorpayPaymentId) => prisma.$transaction(async (tx) => {
+    const updated = await tx.payment.updateMany({
+      where: { id: payment.id, status: 'PENDING' },
+      data: { status: 'SUCCESS', razorpayPaymentId },
     });
-  },
+
+    // Already processed: duplicate delivery must not change the enrollment.
+    if (updated.count === 0) return;
+
+    const { userId, eventId, courseId, checkoutEmail, checkoutPhone } = payment;
+    const contact = { contactEmail: checkoutEmail, whatsappNumber: checkoutPhone };
+    await tx.enrollment.upsert({
+      where: enrollmentKey(userId, payment),
+      create: { userId, eventId, courseId, status: 'APPROVED', ...contact },
+      update: { status: 'APPROVED', ...contact },
+    });
+  }),
 };

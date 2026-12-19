@@ -6,6 +6,7 @@ import { config } from './config/env.config.js';
 
 // Imports
 import routes from './routes/index.js';
+import { razorpayWebhook } from './modules/payments/payment.controller.js';
 import { errorMiddleware } from './middlewares/error.middleware.js';
 import { NotFoundException } from './shared/exceptions/index.js';
 
@@ -66,6 +67,8 @@ const apiLimiter = rateLimit({
     });
   },
 });
+// Razorpay signs the original bytes. Register before parsers and the shared IP limiter.
+app.post('/api/v1/payments/webhook', express.raw({ type: 'application/json', limit: '256kb', inflate: false }), razorpayWebhook);
 app.use(apiLimiter);
 
 // ── Body parsing ─────────────────────────────────────────────────────────

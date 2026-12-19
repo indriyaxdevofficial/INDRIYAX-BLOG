@@ -37,9 +37,9 @@ export const createCourseSchema = z.object({
     })
     .strict()
     .refine(
-      (d) => d.isFree === true || (d.price > 0 && !!d.qrCodeUrl && !!d.upiId),
+      (d) => d.isFree === true || (d.price > 0),
       {
-        message: 'Paid courses require a price greater than 0, a QR code URL, and a UPI ID.',
+        message: 'Paid courses require a price greater than 0.',
         path: ['isFree'],
       }
     ),

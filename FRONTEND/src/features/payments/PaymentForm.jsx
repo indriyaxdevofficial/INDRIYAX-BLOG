@@ -1,225 +1,150 @@
-import React, { useEffect, useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Info, AlertTriangle } from 'lucide-react';
 import { paymentsService } from './paymentsService';
 import { useAuth } from '../auth/AuthContext';
-import ImageUploader from '../uploads/ImageUploader';
-import { getErrorMessage, getSuccessMessage } from '../../utils/apiMessage';
+import { getErrorMessage } from '../../utils/apiMessage';
 
-const ACCENT = '#0C6E72';
+let checkoutScript;
 
-/**
- * PaymentForm — reusable manual-UPI payment form.
- *
- * Shared by EVENTS, COURSES, and any future paid resource. Renders the QR,
- * the UTR / contact / WhatsApp / screenshot inputs, validates against the
- * backend rules, and submits to POST /api/v1/payments with the correct id
- * field (eventId | courseId) based on `resourceType`.
- *
- * Props:
- *   resource      object   the event/course record. Reads: price, qrCodeUrl,
- *                          upiId (and title for copy). Required.
- *   resourceType  string   'event' | 'course'  → decides eventId vs courseId.
- *   resourceId    string   the CUID to submit (e.g. event.id / course.id).
- *   isRetry       boolean  show the "previous payment declined" notice.
- *   onSuccess     fn(res)  called after a successful submission. The parent
- *                          decides what to do (e.g. navigate('/profile')).
- *
- * Notes:
- *   - The backend rejects payments for free resources (400). Only render this
- *     component for PAID resources; free enrollment uses a different path.
- *   - contactEmail + whatsappNumber are REQUIRED on every payment.
- */
-export default function PaymentForm({
-  resource,
-  resourceType = 'event',
-  resourceId,
-  isRetry = false,
-  onSuccess,
-}) {
-  const { user } = useAuth();
-
-  const [utr, setUtr] = useState('');
-  const [screenshotUrl, setScreenshotUrl] = useState('');
-  const [contactEmail, setContactEmail] = useState('');
-  const [whatsappNumber, setWhatsappNumber] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  // Prefill contact email from the account (user can still edit it)
-  useEffect(() => {
-    if (user?.email && !contactEmail) setContactEmail(user.email);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user]);
-
-  const price = Number(resource?.price) || 0;
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
-    const cleanUtr = utr.trim().toUpperCase();
-    const email = contactEmail.trim().toLowerCase();
-    // Normalize WhatsApp: strip +91 / spaces / dashes → 10 digits
-    const wa = whatsappNumber.replace(/[\s-]/g, '').replace(/^\+?91/, '');
-
-    // Mirror backend rules for instant, specific feedback
-    if (!cleanUtr || !screenshotUrl) {
-      return toast.error('Please provide both the UTR number and a payment screenshot.');
-    }
-    if (!/^[A-Z0-9]{12,22}$/.test(cleanUtr)) {
-      return toast.error('UTR must be 12–22 letters or numbers. Please check and try again.');
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return toast.error('Please enter a valid contact email.');
-    }
-    if (!/^[6-9]\d{9}$/.test(wa)) {
-      return toast.error('Please enter a valid 10-digit Indian WhatsApp number.');
-    }
-
-    // Build the payload with exactly one of eventId / courseId
-    const payload = {
-      amount: price,
-      utr: cleanUtr,
-      screenshotUrl,
-      contactEmail: email,
-      whatsappNumber: wa,
+function loadCheckout() {
+  if (window.Razorpay) return Promise.resolve(window.Razorpay);
+  checkoutScript ??= new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    const fail = () => {
+      script.remove();
+      checkoutScript = undefined;
+      reject(new Error('Razorpay Checkout could not load. Please try again.'));
     };
-    if (resourceType === 'course') payload.courseId = resourceId;
-    else payload.eventId = resourceId;
+    script.onload = () => {
+      if (window.Razorpay) resolve(window.Razorpay);
+      else fail();
+    };
+    script.onerror = fail;
+    document.head.appendChild(script);
+  });
+  return checkoutScript;
+}
 
-    setIsSubmitting(true);
-    const t = toast.loading('Submitting verification request…');
+const inputClass = 'w-full px-4 py-3 rounded-xl border border-indriya-border dark:border-indriya-darkBorder bg-indriya-secondary dark:bg-indriya-darkSecondary';
+
+export default function PaymentForm({ resource, resourceType, resourceId, onSuccess }) {
+  const { user } = useAuth();
+  const [paymentId, setPaymentId] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [pollRun, setPollRun] = useState(0);
+  const [waiting, setWaiting] = useState(false);
+  const onConfirmed = useRef(onSuccess);
+
+  useEffect(() => {
+    onConfirmed.current = onSuccess;
+  }, [onSuccess]);
+
+  useEffect(() => {
+    if (!paymentId) return;
+    let cancelled = false;
+    let timer;
+    let attempts = 0;
+
+    const check = async () => {
+      try {
+        const result = await paymentsService.getStatus(paymentId);
+        if (cancelled) return;
+        if (result.status === 'SUCCESS') {
+          toast.success('Payment confirmed. Your enrollment is active.');
+          onConfirmed.current?.();
+          return;
+        }
+      } catch {
+        // A transient API failure should not ask the user to pay again.
+      }
+      if (cancelled) return;
+      attempts += 1;
+      if (attempts < 15) timer = setTimeout(check, 2000);
+      else setWaiting(false);
+    };
+    check();
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [paymentId, pollRun]);
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const whatsappNumber = form.get('whatsappNumber').replace(/[\s-]/g, '').replace(/^\+91/, '');
+    if (!/^[6-9]\d{9}$/.test(whatsappNumber)) {
+      toast.error('Enter a valid 10-digit Indian WhatsApp number.');
+      return;
+    }
+
+    const contactEmail = form.get('contactEmail').trim();
+    setBusy(true);
     try {
-      const res = await paymentsService.submitPayment(payload);
-      toast.success(
-        getSuccessMessage(res, 'Payment submitted! Your enrollment is pending verification.'),
-        { id: t }
-      );
-      onSuccess?.(res);
+      const order = await paymentsService.startCheckout({
+        [`${resourceType}Id`]: resourceId, contactEmail, whatsappNumber,
+      });
+      const confirm = () => {
+        setWaiting(true);
+        setPaymentId(order.id);
+      };
+      if (order.awaitingConfirmation) {
+        confirm();
+        return;
+      }
+      const Razorpay = await loadCheckout();
+      const checkout = new Razorpay({
+        key: order.keyId,
+        order_id: order.orderId,
+        amount: order.amount,
+        currency: order.currency,
+        name: 'IndriyaX',
+        description: resource.title,
+        prefill: { email: order.contactEmail, contact: `+91${order.whatsappNumber}` },
+        theme: { color: '#0C6E72' },
+        handler: confirm,
+        modal: { ondismiss: () => setBusy(false) },
+      });
+      checkout.on('payment.failed', () => {
+        toast.error('Payment failed. You can retry in Razorpay Checkout.');
+      });
+      checkout.open();
     } catch (error) {
-      toast.error(getErrorMessage(error, 'Payment submission failed.'), { id: t });
-    } finally {
-      setIsSubmitting(false);
+      toast.error(getErrorMessage(error, 'Could not start checkout.'));
+      setBusy(false);
     }
   };
 
-  const inputBase =
-    'w-full px-4 py-3 bg-indriya-secondary dark:bg-indriya-darkSecondary border border-indriya-border dark:border-indriya-darkBorder rounded-[12px] text-indriya-text dark:text-white outline-none transition-colors';
+  if (paymentId) {
+    return (
+      <div className="space-y-3" role="status">
+        <p>{waiting ? 'Waiting for Razorpay to confirm your payment…' : 'Payment is not yet confirmed. If you were charged, do not pay again.'}</p>
+        {!waiting && (
+          <button type="button" className="font-semibold underline" onClick={() => {
+            setWaiting(true);
+            setPollRun((run) => run + 1);
+          }}>
+            Check payment status
+          </button>
+        )}
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-5" style={{ fontFamily: "'DM Sans', 'Inter', sans-serif" }}>
-      {/* Retry notice */}
-      {isRetry && (
-        <div className="flex items-start gap-3 p-4 rounded-[14px] text-[13px]" style={{ backgroundColor: 'rgba(239,68,68,0.08)', color: '#dc2626' }}>
-          <AlertTriangle className="flex-shrink-0 mt-0.5" size={16} />
-          <p className="leading-relaxed">
-            Your previous payment was declined. Please pay again and submit a <strong>new</strong> UTR below.
-          </p>
-        </div>
-      )}
-
-      {/* Pay instruction */}
-      <div className="flex items-start gap-3 p-4 rounded-[14px] text-[13px]" style={{ backgroundColor: 'rgba(12,110,114,0.06)', color: ACCENT }}>
-        <Info className="flex-shrink-0 mt-0.5" size={16} />
-        <p className="leading-relaxed">
-          Scan the QR to pay <strong>₹{price}</strong> via UPI, then submit your UTR below.
-        </p>
-      </div>
-
-      {/* QR — kept on white for reliable scanning */}
-      {resource?.qrCodeUrl && (
-        <div className="rounded-[18px] p-5 flex flex-col items-center bg-white border border-indriya-border dark:border-indriya-darkBorder">
-          <img src={resource.qrCodeUrl} alt="UPI QR Code" className="w-40 h-40 object-contain mb-3 rounded-lg" />
-          {resource?.upiId && (
-            <p className="font-mono text-[13px] font-bold text-slate-800 bg-slate-100 px-4 py-1.5 rounded-md tracking-wider">
-              {resource.upiId}
-            </p>
-          )}
-        </div>
-      )}
-
-      <form onSubmit={handleSubmit} className="space-y-4 pt-4 border-t border-indriya-border dark:border-indriya-darkBorder">
-        {/* UTR */}
-        <div>
-          <label className="block text-[11px] font-black uppercase tracking-[0.1em] text-indriya-muted dark:text-indriya-darkMuted mb-2">
-            UTR / Transaction Reference
-          </label>
-          <input
-            required
-            type="text"
-            minLength={12}
-            maxLength={22}
-            value={utr}
-            onChange={(e) => setUtr(e.target.value)}
-            placeholder="e.g. 312345678901"
-            className={`${inputBase} text-[15px] font-mono`}
-            onFocus={(e) => (e.target.style.borderColor = ACCENT)}
-            onBlur={(e) => (e.target.style.borderColor = '')}
-          />
-          <p className="text-[11px] text-indriya-muted dark:text-indriya-darkMuted mt-1.5">
-            12–22 letters or numbers, found in your UPI app.
-          </p>
-        </div>
-
-        {/* Contact email */}
-        <div>
-          <label className="block text-[11px] font-black uppercase tracking-[0.1em] text-indriya-muted dark:text-indriya-darkMuted mb-2">
-            Contact Email
-          </label>
-          <input
-            required
-            type="email"
-            value={contactEmail}
-            onChange={(e) => setContactEmail(e.target.value)}
-            placeholder="you@example.com"
-            className={`${inputBase} text-[14px]`}
-            onFocus={(e) => (e.target.style.borderColor = ACCENT)}
-            onBlur={(e) => (e.target.style.borderColor = '')}
-          />
-        </div>
-
-        {/* WhatsApp */}
-        <div>
-          <label className="block text-[11px] font-black uppercase tracking-[0.1em] text-indriya-muted dark:text-indriya-darkMuted mb-2">
-            WhatsApp Number
-          </label>
-          <div className="flex items-center gap-2">
-            <span className="px-3 py-3 rounded-[12px] bg-indriya-secondary dark:bg-indriya-darkSecondary border border-indriya-border dark:border-indriya-darkBorder text-[14px] font-semibold text-indriya-muted dark:text-indriya-darkMuted flex-shrink-0">
-              +91
-            </span>
-            <input
-              required
-              type="tel"
-              inputMode="numeric"
-              maxLength={10}
-              value={whatsappNumber}
-              onChange={(e) => setWhatsappNumber(e.target.value.replace(/\D/g, ''))}
-              placeholder="98765 43210"
-              className={`${inputBase} text-[14px]`}
-              onFocus={(e) => (e.target.style.borderColor = ACCENT)}
-              onBlur={(e) => (e.target.style.borderColor = '')}
-            />
-          </div>
-          <p className="text-[11px] text-indriya-muted dark:text-indriya-darkMuted mt-1.5">
-            We'll send your enrollment confirmation here.
-          </p>
-        </div>
-
-        {/* Screenshot */}
-        <ImageUploader
-          label="Payment Screenshot"
-          folder="payments"
-          onUploadSuccess={(url) => setScreenshotUrl(url)}
-        />
-
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="w-full py-4 text-white font-bold text-[15px] rounded-[14px] transition-all hover:-translate-y-0.5 disabled:opacity-70 disabled:cursor-not-allowed"
-          style={{ backgroundColor: ACCENT, boxShadow: '0 8px 24px rgba(12,110,114,0.25)' }}
-        >
-          {isSubmitting ? 'Submitting…' : 'Submit Payment Info'}
-        </button>
-      </form>
-    </div>
+    <form className="space-y-4" onSubmit={handleSubmit}>
+      <label className="block space-y-1 text-sm font-medium">
+        <span>Contact email</span>
+        <input className={inputClass} name="contactEmail" type="email" autoComplete="email" defaultValue={user?.email} required />
+      </label>
+      <label className="block space-y-1 text-sm font-medium">
+        <span>WhatsApp number</span>
+        <input className={inputClass} name="whatsappNumber" type="tel" autoComplete="tel" required />
+      </label>
+      <button type="submit" disabled={busy} className="w-full rounded-xl bg-[#0C6E72] px-4 py-3 font-bold text-white disabled:opacity-60">
+        {busy ? 'Opening checkout…' : `Pay ₹${resource.price} with Razorpay`}
+      </button>
+    </form>
   );
 }

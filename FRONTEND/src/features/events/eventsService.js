@@ -27,7 +27,7 @@ export const eventsService = {
 
   /**
    * Get Event by Slug — GET /api/v1/events/:slug
-   * Returns the FULL record incl. qrCodeUrl, upiId, upiNumber.
+   * Returns event details with enrollment state.
    */
   getEventBySlug: async (slug) => {
     const response = await apiClient.get(`/api/v1/events/${slug}`);

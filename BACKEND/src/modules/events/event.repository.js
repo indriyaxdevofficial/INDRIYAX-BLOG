@@ -32,13 +32,11 @@ export const eventRepository = {
     });
   },
 
-  // Single-event view returns the full record (controller/route already gates
-  // who can act on it; payment fields like qrCodeUrl/upiId are needed here so a
-  // user can actually pay). If you want to hide UPI details until enrollment,
-  // tell me and I'll split this like the enrollment/meetingLink logic.
+  // Legacy transfer details are not part of the public checkout.
   findBySlug: async (slug) => {
     return prisma.event.findUnique({
       where: { slug },
+      omit: { qrCodeUrl: true, upiId: true, upiNumber: true },
     });
   },
 

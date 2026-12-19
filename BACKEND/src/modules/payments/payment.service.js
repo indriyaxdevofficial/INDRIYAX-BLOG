@@ -1,96 +1,93 @@
+﻿import { randomUUID } from 'node:crypto';
+import { config } from '../../config/env.config.js';
 import { paymentRepository } from './payment.repository.js';
-import {
-  NotFoundException,
-  ConflictException,
-  BadRequestException,
-} from '../../shared/exceptions/index.js';
+import { createOrder, currency, getOrder, requireCheckoutConfig, verifyWebhookSignature } from './razorpay.js';
+import { AppError, BadRequestException, ConflictException, NotFoundException } from '../../shared/exceptions/index.js';
 
-const resolvePayableResource = async ({ eventId, courseId }) => {
-  if (eventId) {
-    const event = await paymentRepository.findEventById(eventId);
-    if (!event || !event.isActive) {
-      throw new NotFoundException('Event not found or is no longer active.');
-    }
-    return { kind: 'event', isFree: event.isFree, price: event.price, label: 'event' };
+async function resolvePayableResource({ eventId, courseId }) {
+  const resource = eventId
+    ? await paymentRepository.findEventById(eventId)
+    : await paymentRepository.findCourseById(courseId);
+  if (!resource?.isActive || (!eventId && !resource.isPublished)) {
+    throw new NotFoundException('This event or course is not available.');
   }
-
-  const course = await paymentRepository.findCourseById(courseId);
-  if (!course || !course.isActive || !course.isPublished) {
-    throw new NotFoundException('Course not found or is not available.');
+  if (resource.isFree || resource.price <= 0) {
+    throw new BadRequestException('This event or course does not require payment.');
   }
-  return { kind: 'course', isFree: course.isFree, price: course.price, label: 'course' };
-};
+  return resource;
+}
 
 export const paymentService = {
-  processNewPayment: async (userId, payload) => {
-    const { eventId, courseId } = payload;
-
-    const resource = await resolvePayableResource({ eventId, courseId });
-
-    if (resource.isFree) {
-      throw new BadRequestException(
-        `This is a free ${resource.label}. No payment is required.`
-      );
+  startCheckout: async (userId, payload) => {
+    requireCheckoutConfig();
+    const { eventId, courseId, contactEmail, whatsappNumber } = payload;
+    const resource = await resolvePayableResource(payload);
+    const enrollment = await paymentRepository.findEnrollment(userId, payload);
+    if (enrollment?.status === 'APPROVED') {
+      throw new ConflictException('You are already enrolled.');
+    }
+    if (enrollment?.status === 'PENDING') {
+      throw new ConflictException('A previous manual payment is unresolved. Contact support before paying again.');
     }
 
-    if (payload.amount < resource.price) {
-      throw new BadRequestException(
-        `The payment amount (${payload.amount}) is less than the required ${resource.label} price (${resource.price}).`
-      );
+    const checkoutKey = `${userId}:${eventId ? 'event' : 'course'}:${resource.id}`;
+    let payment = await paymentRepository.findCheckout(checkoutKey);
+    let awaitingConfirmation = false;
+    if (payment) {
+      awaitingConfirmation = payment.status === 'SUCCESS' ||
+        (await getOrder(payment.razorpayOrderId)).status === 'paid';
+    } else {
+      const amount = resource.price * 100;
+      const order = await createOrder(amount, randomUUID());
+      if (!order.id || order.amount !== amount || order.currency !== currency) {
+        throw new AppError('Razorpay returned an invalid order.', 502);
+      }
+      payment = await paymentRepository.saveCheckout({
+        checkoutKey, userId, eventId, courseId, amount: resource.price,
+        razorpayOrderId: order.id, checkoutEmail: contactEmail, checkoutPhone: whatsappNumber,
+      });
+      awaitingConfirmation = payment.status === 'SUCCESS' ||
+        (payment.razorpayOrderId !== order.id && (await getOrder(payment.razorpayOrderId)).status === 'paid');
     }
 
-    const existing = await paymentRepository.findEnrollment(userId, { eventId, courseId });
-    if (existing && existing.status === 'PENDING') {
-      throw new ConflictException(
-        `You already have a payment pending verification for this ${resource.label}.`
-      );
-    }
-    if (existing && existing.status === 'APPROVED') {
-      throw new ConflictException(`You are already enrolled in this ${resource.label}.`);
-    }
-
-    return paymentRepository.createOrRetryPaymentAndEnrollment({
-      userId,
-      eventId: eventId ?? null,
-      courseId: courseId ?? null,
-      amount: payload.amount,
-      utr: payload.utr,
-      screenshotUrl: payload.screenshotUrl,
-      contactEmail: payload.contactEmail,
-      whatsappNumber: payload.whatsappNumber,
-    });
+    return {
+      id: payment.id,
+      awaitingConfirmation,
+      keyId: config.razorpay.keyId,
+      orderId: payment.razorpayOrderId,
+      amount: payment.amount * 100,
+      currency,
+      contactEmail: payment.checkoutEmail,
+      whatsappNumber: payment.checkoutPhone,
+    };
   },
 
-  reviewPendingPayment: async (paymentId, adminId, payload) => {
-    const payment = await paymentRepository.findPaymentById(paymentId);
-    if (!payment) {
-      throw new NotFoundException('Payment record not found.');
+  getStatus: async (id, userId) => {
+    const payment = await paymentRepository.findOwnedCheckout(id, userId);
+    if (!payment) throw new NotFoundException('Payment not found.');
+    return payment;
+  },
+
+  processWebhook: async (rawBody, signature) => {
+    verifyWebhookSignature(rawBody, signature);
+    let body;
+    try {
+      body = JSON.parse(rawBody.toString('utf8'));
+    } catch {
+      throw new BadRequestException('Invalid webhook JSON.');
     }
-    if (payment.status !== 'PENDING') {
-      throw new ConflictException(
-        `This payment has already been processed (current status: ${payment.status}).`
-      );
+    // Failed attempts do not invalidate an order: a later attempt can succeed.
+    if (body?.event !== 'payment.captured') return;
+
+    const capture = body.payload?.payment?.entity;
+    if (!capture?.id || !capture.order_id || capture.status !== 'captured') {
+      throw new BadRequestException('Invalid Razorpay capture.');
     }
-
-    const newEnrollmentStatus = payload.status === 'SUCCESS' ? 'APPROVED' : 'REJECTED';
-
-    const result = await paymentRepository.reviewPaymentTransition({
-      paymentId,
-      userId: payment.userId,
-      eventId: payment.eventId,
-      courseId: payment.courseId,
-      status: payload.status,
-      enrollmentStatus: newEnrollmentStatus,
-      adminId,
-      rejectionReason: payload.status === 'REJECTED' ? payload.rejectionReason : null,
-    });
-
-    if (result === null) {
-      throw new ConflictException(
-        'This payment was just processed by another request. Please refresh.'
-      );
+    const payment = await paymentRepository.findByOrder(capture.order_id);
+    if (!payment) return; // The account can also deliver events for unrelated orders.
+    if (capture.amount !== payment.amount * 100 || capture.currency !== currency) {
+      throw new BadRequestException('Razorpay capture does not match the order amount or currency.');
     }
-
-    return result;
+    await paymentRepository.confirmCapture(payment, capture.id);
   },
 };

@@ -84,7 +84,7 @@ export const coursesService = {
 
   /**
    * Create course — POST /api/v1/courses  (ADMIN)
-   * slug auto-generated from title. Paid course requires price>0 + qrCodeUrl + upiId.
+   * slug auto-generated from title. Paid course requires a positive price.
    */
   createCourse: async (data) => {
     const response = await apiClient.post('/api/v1/courses', data);
