@@ -46,9 +46,9 @@ export const authService = {
   },
 
   /**
-   * Get User's Event Enrollments
+   * Get User's Event and Course Enrollments
    * Route: GET /api/v1/auth/my-enrollments
-   * Returns: array of enrollments (newest first), each with nested `event`.
+   * Returns: array of enrollments (newest first), with nested `event` or `course`.
    * `event.meetingLink` is present ONLY when status === 'APPROVED'.
    */
   getMyEnrollments: async () => {

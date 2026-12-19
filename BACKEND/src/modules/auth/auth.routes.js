@@ -9,7 +9,7 @@ const router = Router();
 // GET /api/v1/auth/me (Fetch profile)
 router.get('/me', protect, getMe);
 
-// GET /api/v1/auth/my-enrollments (Fetch user's event enrollments)
+// GET /api/v1/auth/my-enrollments (Fetch user's event and course enrollments)
 router.get('/my-enrollments', protect, getMyEnrollments);
 
 // PATCH /api/v1/auth/me (Update profile)

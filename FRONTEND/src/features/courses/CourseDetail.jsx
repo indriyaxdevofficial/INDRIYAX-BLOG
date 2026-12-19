@@ -211,6 +211,9 @@ export default function CourseDetail() {
                   <CheckCircle size={12} /> Enrolled
                 </span>
               )}
+              {course.enrollmentStatus === 'PENDING' && (
+                <span className="text-[10px] font-black tracking-[0.12em] uppercase px-3 py-1.5 rounded-full bg-amber-500 text-white">Enrollment pending</span>
+              )}
               {!availableForEnrollment && (
                 <span className="text-[10px] font-black tracking-[0.12em] uppercase px-3 py-1.5 rounded-full bg-amber-500 text-white">
                   {!course.isPublished ? 'Draft' : 'Inactive'}
@@ -462,7 +465,7 @@ export default function CourseDetail() {
               <div className="px-6 py-5 border-b border-indriya-border dark:border-indriya-darkBorder" style={{ backgroundColor: 'rgba(12,110,114,0.04)' }}>
                 <div className="flex items-center justify-between">
                   <h3 className="text-[17px] font-bold text-indriya-text dark:text-indriya-darkText">
-                    {enrolled ? 'Your progress' : course.isFree ? 'Enroll free' : 'Enroll now'}
+                    {enrolled ? 'Your progress' : course.enrollmentStatus === 'PENDING' ? 'Enrollment pending' : course.isFree ? 'Enroll free' : 'Enroll now'}
                   </h3>
                   {course.isFree ? (
                     <span className="text-[13px] font-black" style={{ color: '#059669', fontFamily: "'DM Serif Display', serif" }}>FREE</span>
@@ -545,6 +548,11 @@ export default function CourseDetail() {
                         <FileText size={14} /> Course resources
                       </a>
                     )}
+                  </div>
+                ) : course.enrollmentStatus === 'PENDING' ? (
+                  <div className="space-y-3 text-[13px] leading-relaxed text-indriya-muted dark:text-indriya-darkMuted">
+                    <p>Your enrollment is pending. You do not need to enroll or pay again.</p>
+                    <button type="button" onClick={loadCourse} className="font-bold text-[#0C6E72] hover:underline">Refresh enrollment status</button>
                   </div>
                 ) : !availableForEnrollment ? (
                   <div className="space-y-4 text-[13px] leading-relaxed text-indriya-muted dark:text-indriya-darkMuted">

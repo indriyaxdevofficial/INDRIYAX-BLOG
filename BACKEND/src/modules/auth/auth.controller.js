@@ -29,7 +29,7 @@ export const updateMe = catchAsync(async (req, res, next) => {
 });
 
 /**
- * @desc    Get current user's event enrollments
+ * @desc    Get current user's event and course enrollments
  * @route   GET /api/v1/auth/my-enrollments
  * @access  Private
  */

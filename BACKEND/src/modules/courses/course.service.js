@@ -113,7 +113,7 @@ export const courseService = {
 
     // One fetch gives status AND the student's per-course certificate link.
     let enrollment = null;
-    if (user && !admin) {
+    if (user) {
       enrollment = await courseRepository.findUserCourseEnrollment(user.id, course.id);
     }
     const enrolled = enrollment?.status === 'APPROVED';
@@ -141,6 +141,7 @@ export const courseService = {
         quizFormUrl: canSeeGated ? m.quizFormUrl : null,
       })),
       isEnrolled: enrolled,
+      enrollmentStatus: enrollment?.status ?? null,
       certificateUnlocked, // all modules complete (regardless of link)
       certificateAvailable: certificateReady, // BOTH gates passed
       certificateUrl: certificateReady ? enrollment.certificateUrl : null,

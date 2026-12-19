@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   Calendar, ShieldCheck, Video, ExternalLink, Clock, AlertTriangle,
-  Mail, Ticket, BadgeCheck, Settings, Check, User
+  Mail, Ticket, BadgeCheck, Settings, Check, BookOpen, ArrowUpRight
 } from 'lucide-react';
 import { useAuth } from './AuthContext';
 import { authService } from './authService';
@@ -12,6 +13,7 @@ import { getErrorMessage, getSuccessMessage } from '../../utils/apiMessage';
 
 const ACCENT = '#0C6E72';
 const FALLBACK_EVENT_IMG = 'https://images.unsplash.com/photo-1516841273335-e39b37888115?auto=format&fit=crop&q=80&w=200';
+const FALLBACK_COURSE_IMG = 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&q=80&w=400';
 
 /* ─── Avatar with initials fallback ─── */
 function Avatar({ url, name, size = 96 }) {
@@ -67,7 +69,7 @@ export default function Profile() {
       const data = await authService.getMyEnrollments();
       setEnrollments(Array.isArray(data) ? data : []);
     } catch (error) {
-      toast.error(getErrorMessage(error, 'Failed to load your event enrollments.'));
+      toast.error(getErrorMessage(error, 'Failed to load your enrollments.'));
     } finally {
       setIsLoading(false);
     }
@@ -120,6 +122,8 @@ export default function Profile() {
 
   const approvedCount = enrollments.filter(e => e.status === 'APPROVED').length;
   const pendingCount = enrollments.filter(e => e.status === 'PENDING').length;
+  const eventEnrollments = enrollments.filter(e => e.event);
+  const courseEnrollments = enrollments.filter(e => e.course);
 
   return (
     <div
@@ -189,9 +193,10 @@ export default function Profile() {
           </div>
 
           {/* Stat strip */}
-          <div className="grid grid-cols-3 gap-3 mt-7 pt-6 border-t border-white/15">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-7 pt-6 border-t border-white/15">
             {[
-              { label: 'Event Passes', value: enrollments.length, icon: Ticket },
+              { label: 'Event Passes', value: eventEnrollments.length, icon: Ticket },
+              { label: 'Courses', value: courseEnrollments.length, icon: BookOpen },
               { label: 'Verified', value: approvedCount, icon: ShieldCheck },
               { label: 'Pending', value: pendingCount, icon: Clock },
             ].map(({ label, value, icon: Icon }) => (
@@ -305,8 +310,46 @@ export default function Profile() {
       )}
 
       {/* ════════════════════════════════════
-          EVENT PASSES — boarding-pass tickets
+          COURSES AND EVENT PASSES
       ════════════════════════════════════ */}
+      <section className="mb-10" aria-labelledby="my-courses-heading">
+        <div className="flex items-center gap-3 mb-5">
+          <div className="w-9 h-9 rounded-[10px] flex items-center justify-center" style={{ backgroundColor: 'rgba(12,110,114,0.1)' }}>
+            <BookOpen size={16} style={{ color: ACCENT }} />
+          </div>
+          <h2 id="my-courses-heading" className="text-[18px] font-bold text-indriya-text dark:text-indriya-darkText">My Courses</h2>
+          {courseEnrollments.length > 0 && <span className="rounded-full px-2 py-0.5 text-[11px] font-black" style={{ backgroundColor: 'rgba(12,110,114,0.1)', color: ACCENT }}>{courseEnrollments.length}</span>}
+        </div>
+        {courseEnrollments.length === 0 ? (
+          <div className="rounded-[24px] border border-indriya-border bg-indriya-card px-6 py-12 text-center dark:border-indriya-darkBorder dark:bg-indriya-darkCard">
+            <p className="text-[15px] font-bold">No courses yet</p>
+            <p className="mt-1 text-[13px] text-indriya-muted dark:text-indriya-darkMuted">Explore a course and enroll to see it here.</p>
+            <Link to="/courses" className="mt-4 inline-flex items-center gap-1 text-[13px] font-bold text-[#0C6E72]">Browse courses <ArrowUpRight size={15} /></Link>
+          </div>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2">
+            {courseEnrollments.map((enrollment) => {
+              const cfg = STATUS[enrollment.status] || STATUS.PENDING;
+              const StatusIcon = cfg.icon;
+              return (
+                <div key={enrollment.id} className="overflow-hidden rounded-[20px] border border-indriya-border bg-indriya-card dark:border-indriya-darkBorder dark:bg-indriya-darkCard">
+                  <img src={enrollment.course.thumbnail || FALLBACK_COURSE_IMG} alt="" className="h-36 w-full object-cover" />
+                  <div className="p-5">
+                    {enrollment.course.category && <p className="mb-2 text-[10px] font-black uppercase tracking-[0.14em] text-[#0C6E72]">{enrollment.course.category}</p>}
+                    <h3 className="text-[17px] font-bold text-indriya-text dark:text-indriya-darkText">{enrollment.course.title}</h3>
+                    <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+                      <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-black uppercase" style={{ backgroundColor: cfg.bg, color: cfg.color }}><StatusIcon size={13} />{enrollment.status === 'PENDING' ? 'Enrollment Pending' : cfg.label}</span>
+                      {enrollment.course.slug && <Link to={`/courses/${enrollment.course.slug}`} className="inline-flex items-center gap-1 text-[13px] font-bold text-[#0C6E72]">{enrollment.status === 'APPROVED' ? 'Continue learning' : 'View course'} <ArrowUpRight size={15} /></Link>}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* Event passes */}
       <div className="flex items-center gap-3 mb-5">
         <div className="w-9 h-9 rounded-[10px] flex items-center justify-center" style={{ backgroundColor: 'rgba(12,110,114,0.1)' }}>
           <Ticket size={16} style={{ color: ACCENT }} />
@@ -314,17 +357,17 @@ export default function Profile() {
         <h2 className="text-[18px] font-bold text-indriya-text dark:text-indriya-darkText">
           My Event Passes
         </h2>
-        {enrollments.length > 0 && (
+        {eventEnrollments.length > 0 && (
           <span
             className="text-[11px] font-black px-2 py-0.5 rounded-full"
             style={{ backgroundColor: 'rgba(12,110,114,0.1)', color: ACCENT }}
           >
-            {enrollments.length}
+            {eventEnrollments.length}
           </span>
         )}
       </div>
 
-      {enrollments.length === 0 ? (
+      {eventEnrollments.length === 0 ? (
         <div
           className="bg-indriya-card dark:bg-indriya-darkCard border border-indriya-border dark:border-indriya-darkBorder rounded-[24px] px-6 py-16 text-center"
           style={{ boxShadow: '0 2px 16px rgba(0,0,0,0.05)' }}
@@ -344,7 +387,7 @@ export default function Profile() {
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {enrollments.map((ticket) => {
+          {eventEnrollments.map((ticket) => {
             const cfg = STATUS[ticket.status] || STATUS.PENDING;
             const StatusIcon = cfg.icon;
             return (
