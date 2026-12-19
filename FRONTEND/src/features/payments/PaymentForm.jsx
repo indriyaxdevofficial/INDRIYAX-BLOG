@@ -40,6 +40,7 @@ export default function PaymentForm({ resource, resourceType, resourceId, onSucc
     onConfirmed.current = onSuccess;
   }, [onSuccess]);
 
+  
   useEffect(() => {
     if (!paymentId) return;
     let cancelled = false;
