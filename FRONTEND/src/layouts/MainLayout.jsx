@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../features/auth/AuthContext";
 import { useTheme } from "../utils/ThemeContext";
@@ -209,6 +209,8 @@ export default function MainLayout({ children }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isResearchMenuOpen, setIsResearchMenuOpen] = useState(false);
+  const researchMenuRef = useRef(null);
   const searchRef = useRef(null);
 
   const isActive = (path) => location.pathname === path;
@@ -237,6 +239,23 @@ export default function MainLayout({ children }) {
     };
   }, []);
 
+  useEffect(() => {
+    const closeOnOutsideClick = (event) => {
+      if (researchMenuRef.current && !researchMenuRef.current.contains(event.target) && !event.target.closest("[data-research-mobile-menu]")) {
+        setIsResearchMenuOpen(false);
+      }
+    };
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") setIsResearchMenuOpen(false);
+    };
+    document.addEventListener("mousedown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("mousedown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, []);
+
   // Close search on outside click
   useEffect(() => {
     const handler = (e) => {
@@ -253,7 +272,7 @@ export default function MainLayout({ children }) {
     { path: "/posts", label: "Posts" },
     { path: "/events", label: "Events" },
     { path: "/courses", label: "Courses" },
-    { path: "/research-hub", label: "Research Hub" },
+    { path: "/research-hub", label: "Research Hub", dropdown: true },
     { path: "/about", label: "About" },
     { path: "/contact", label: "Contact" },
   ];
@@ -326,12 +345,37 @@ export default function MainLayout({ children }) {
               className={`hidden md:flex items-center transition-all duration-700
                 ${isScrolled ? "gap-0.5" : "gap-3 lg:gap-8"}`}
             >
-              {navLinks.map(({ path, label }) => {
+              {navLinks.map(({ path, label, dropdown }) => {
                 const active = isActive(path);
+                if (dropdown) return (
+                  <div key={path} ref={researchMenuRef} className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setIsResearchMenuOpen((open) => !open)}
+                      aria-expanded={isResearchMenuOpen}
+                      aria-controls="research-desktop-menu"
+                      className={`flex items-center gap-1 whitespace-nowrap font-semibold transition-all duration-300 ${isScrolled ? "text-[13px] px-2 lg:px-3.5 py-1.5 rounded-full" : "text-[14px]"} ${active ? "text-[#0C6E72]" : "text-indriya-muted dark:text-indriya-darkMuted hover:text-indriya-text dark:hover:text-indriya-darkText"}`}
+                      style={active && isScrolled ? { backgroundColor: "rgba(12,110,114,0.12)" } : {}}
+                    >
+                      {label}
+                      <ChevronDown size={14} className={`transition-transform ${isResearchMenuOpen ? "rotate-180" : ""}`} />
+                    </button>
+                    {isResearchMenuOpen && (
+                      <div id="research-desktop-menu" className="absolute left-1/2 top-full z-50 w-56 -translate-x-1/2 pt-4">
+                        <div className="rounded-[18px] border border-indriya-border bg-white p-2 shadow-xl dark:border-indriya-darkBorder dark:bg-indriya-darkCard">
+                          <Link to="/research-hub" onClick={() => setIsResearchMenuOpen(false)} className="block rounded-xl px-3 py-2.5 text-[13px] font-semibold hover:bg-indriya-secondary dark:hover:bg-indriya-darkSecondary">Overview</Link>
+                          <Link to="/research-hub#services" onClick={() => setIsResearchMenuOpen(false)} className="block rounded-xl px-3 py-2.5 text-[13px] font-semibold hover:bg-indriya-secondary dark:hover:bg-indriya-darkSecondary">Services</Link>
+                          <Link to="/research-hub#researchers" onClick={() => setIsResearchMenuOpen(false)} className="block rounded-xl px-3 py-2.5 text-[13px] font-semibold hover:bg-indriya-secondary dark:hover:bg-indriya-darkSecondary">Researcher Directory</Link>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
                 return (
                   <Link
                     key={path}
                     to={path}
+                    onClick={() => setIsResearchMenuOpen(false)}
                     className={`whitespace-nowrap font-semibold transition-all duration-300 relative
                       ${isScrolled ? "text-[13px] px-2 lg:px-3.5 py-1.5 rounded-full" : "text-[14px] px-0 py-0"}
                     `}
@@ -490,8 +534,24 @@ export default function MainLayout({ children }) {
               </div>
 
               {/* Nav links */}
-              {navLinks.map(({ path, label }) => {
+              {navLinks.map(({ path, label, dropdown }) => {
                 const active = isActive(path);
+                if (dropdown) return (
+                  <div key={path} data-research-mobile-menu>
+                    <button type="button" onClick={() => setIsResearchMenuOpen((open) => !open)} aria-expanded={isResearchMenuOpen} aria-controls="research-mobile-menu"
+                      className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-[15px] font-semibold text-indriya-text dark:text-indriya-darkText"
+                      style={active ? { color: ACCENT, backgroundColor: "rgba(12,110,114,0.10)" } : {}}>
+                      {label}<ChevronDown size={16} className={`transition-transform ${isResearchMenuOpen ? "rotate-180" : ""}`} />
+                    </button>
+                    {isResearchMenuOpen && (
+                      <div id="research-mobile-menu" className="ml-3 border-l border-indriya-border pl-3 dark:border-indriya-darkBorder">
+                        {[["Overview", "/research-hub"], ["Services", "/research-hub#services"], ["Researcher Directory", "/research-hub#researchers"]].map(([text, to]) => (
+                          <Link key={to} to={to} onClick={() => { setIsMobileMenuOpen(false); setIsResearchMenuOpen(false); }} className="block rounded-xl px-3 py-2.5 text-[14px] font-semibold text-indriya-muted dark:text-indriya-darkMuted">{text}</Link>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
                 return (
                   <Link
                     key={path}

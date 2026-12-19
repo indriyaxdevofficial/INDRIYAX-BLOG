@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
@@ -50,6 +50,7 @@ export default function CourseDetail() {
   const [busyModule, setBusyModule] = useState(null);
 
   const loadCourse = async () => {
+    setIsLoading(true);
     try {
       const data = await coursesService.getCourseBySlug(slug);
       setCourse(data);
@@ -75,7 +76,6 @@ export default function CourseDetail() {
   };
 
   useEffect(() => {
-    setIsLoading(true);
     loadCourse();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug, user]);
@@ -114,9 +114,10 @@ export default function CourseDetail() {
 
   const toggleLessonComplete = (lectureId) => {
     if (!course?.isEnrolled || !checklistKey) return;
-    if (completedLessons.has(lectureId)) completedLessons.delete(lectureId);
-    else completedLessons.add(lectureId);
-    const ids = [...completedLessons];
+    const nextCompleted = new Set(completedLessons);
+    if (nextCompleted.has(lectureId)) nextCompleted.delete(lectureId);
+    else nextCompleted.add(lectureId);
+    const ids = [...nextCompleted];
     setChecklist({ key: checklistKey, ids });
     try {
       localStorage.setItem(checklistKey, JSON.stringify(ids));
@@ -148,6 +149,7 @@ export default function CourseDetail() {
   if (!course) return null;
 
   const enrolled = !!course.isEnrolled;
+  const availableForEnrollment = course.isPublished && course.isActive;
   const lectures = (course.modules || []).flatMap((module) => module.lectures || []);
   const totalLectures = lectures.length;
   const activeIndex = lectures.findIndex((lecture) => lecture.id === activeLectureId);
@@ -207,6 +209,11 @@ export default function CourseDetail() {
               {enrolled && (
                 <span className="inline-flex items-center gap-1 text-[10px] font-black tracking-[0.12em] uppercase px-3 py-1.5 rounded-full" style={{ backgroundColor: 'rgba(16,185,129,0.9)', color: '#fff' }}>
                   <CheckCircle size={12} /> Enrolled
+                </span>
+              )}
+              {!availableForEnrollment && (
+                <span className="text-[10px] font-black tracking-[0.12em] uppercase px-3 py-1.5 rounded-full bg-amber-500 text-white">
+                  {!course.isPublished ? 'Draft' : 'Inactive'}
                 </span>
               )}
             </div>
@@ -537,6 +544,15 @@ export default function CourseDetail() {
                       <a href={course.resourcesDriveLink} target="_blank" rel="noreferrer" className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-[14px] text-[13px] font-bold border border-indriya-border dark:border-indriya-darkBorder hover:border-[#0C6E72] transition-colors" style={{ color: ACCENT }}>
                         <FileText size={14} /> Course resources
                       </a>
+                    )}
+                  </div>
+                ) : !availableForEnrollment ? (
+                  <div className="space-y-4 text-[13px] leading-relaxed text-indriya-muted dark:text-indriya-darkMuted">
+                    <p>This course is {!course.isPublished ? 'still a draft' : 'currently inactive'} and cannot accept enrollments or payments yet.</p>
+                    {user?.role === 'ADMIN' && (
+                      <button type="button" onClick={() => navigate(`/courses/${course.slug}/edit`)} className="w-full rounded-xl bg-[#0C6E72] px-4 py-3 font-bold text-white">
+                        Edit course visibility
+                      </button>
                     )}
                   </div>
                 ) : !user ? (

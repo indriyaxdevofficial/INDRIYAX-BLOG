@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { UserRound } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { ArrowDownRight, ArrowUpRight, Microscope, Search, UserRound, Users } from 'lucide-react';
 import toast from 'react-hot-toast';
 import BrandLoader from '../../utils/BrandLoader';
 import { getErrorMessage } from '../../utils/apiMessage';
@@ -70,7 +70,7 @@ function EntryForm({ section, entry, nextOrder, busy, onSave, onCancel }) {
 
 function ResearcherPhoto({ url }) {
   const [failed, setFailed] = useState(false);
-  const frame = 'h-20 w-20 shrink-0 rounded-2xl object-cover';
+  const frame = 'h-16 w-16 shrink-0 rounded-[16px] object-cover sm:h-20 sm:w-20';
   return url && !failed
     ? <img className={frame} src={url} alt="" loading="lazy" onError={() => setFailed(true)} />
     : <div className={`${frame} grid place-items-center bg-indriya-secondary dark:bg-indriya-darkSecondary`}><UserRound aria-hidden="true" /></div>;
@@ -78,18 +78,22 @@ function ResearcherPhoto({ url }) {
 
 function EntryCard({ entry, index, isResearcher, admin, busy, onEdit, onDelete }) {
   return (
-    <li className={card}>
+    <li className={`${card} group flex flex-col transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_40px_rgba(12,110,114,0.08)]`}>
+      <div className="mb-5 flex items-center justify-between border-b border-indriya-border pb-4 dark:border-indriya-darkBorder">
+        <span className="text-[10px] font-black uppercase tracking-[0.16em] text-[#0C6E72]">{isResearcher ? `Researcher ${String(index + 1).padStart(2, '0')}` : `Service ${String(index + 1).padStart(2, '0')}`}</span>
+        <ArrowUpRight size={17} className="text-[#0C6E72] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
+      </div>
       <div className="flex items-start gap-4">
         {isResearcher && <ResearcherPhoto key={entry.photoUrl} url={entry.photoUrl} />}
         <div className="min-w-0 break-words">
-          <h3 className="text-2xl" style={serif}>{isResearcher ? `${index + 1}. ${entry.name}` : entry.title}</h3>
-          <p className="mt-1 whitespace-pre-wrap text-sm text-indriya-muted dark:text-indriya-darkMuted">{isResearcher ? entry.credentials : entry.description}</p>
+          <h3 className="text-[23px] leading-tight tracking-tight sm:text-[26px]" style={serif}>{isResearcher ? entry.name : entry.title}</h3>
+          <p className="mt-2 whitespace-pre-wrap text-[14px] leading-[1.7] text-indriya-muted dark:text-indriya-darkMuted">{isResearcher ? entry.credentials : entry.description}</p>
         </div>
       </div>
       {isResearcher && (
-        <dl className="mt-5 grid gap-2 break-words text-sm">
+        <dl className="mt-5 grid gap-3 break-words border-t border-indriya-border pt-5 text-[13px] dark:border-indriya-darkBorder">
           {[['Niche', entry.niche], ['Specialty', entry.specialty], ['Experience', entry.experience]].map(([label, value]) => (
-            <div key={label}><dt className="inline font-bold">{label}: </dt><dd className="inline whitespace-pre-wrap">{value}</dd></div>
+            <div key={label}><dt className="mb-1 text-[10px] font-black uppercase tracking-[0.12em] text-[#0C6E72]">{label}</dt><dd className="whitespace-pre-wrap leading-[1.6]">{value}</dd></div>
           ))}
         </dl>
       )}
@@ -105,11 +109,19 @@ function EntryCard({ entry, index, isResearcher, admin, busy, onEdit, onDelete }
 }
 
 export default function ResearchHub({ admin = false }) {
+  const location = useLocation();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [editor, setEditor] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [query, setQuery] = useState('');
+
+  useEffect(() => {
+    if (!data || !location.hash) return;
+    const target = document.getElementById(location.hash.slice(1));
+    if (target) requestAnimationFrame(() => target.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }, [data, location.hash]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -135,27 +147,54 @@ export default function ResearchHub({ admin = false }) {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1280px] px-4 py-8 text-indriya-text dark:text-indriya-darkText sm:px-6 sm:py-12 lg:px-8" style={{ fontFamily: "'DM Sans', Inter, sans-serif" }}>
-      <header className="mb-10">
-        {admin && <Link className="text-sm font-bold underline" to="/dashboard">Back to dashboard</Link>}
-        <h1 className="mt-2 text-4xl tracking-tight sm:text-6xl" style={serif}>{admin ? 'Manage Research Hub' : 'Research Hub'}</h1>
-        {admin && <Link className="mt-3 inline-block text-sm font-bold underline" to="/research-hub">View public Research Hub</Link>}
+    <div className="w-full bg-indriya-bg text-indriya-text dark:bg-indriya-darkBg dark:text-indriya-darkText" style={{ fontFamily: "'DM Sans', Inter, sans-serif" }}>
+      <header className="relative overflow-hidden border-b border-indriya-border dark:border-indriya-darkBorder">
+        <div className="pointer-events-none absolute -right-28 -top-36 h-[500px] w-[500px] rounded-full border border-[#0C6E72]/10 sm:right-0" aria-hidden="true">
+          {[70, 140, 210].map((inset) => <div key={inset} className="absolute rounded-full border border-[#0C6E72]/10" style={{ inset }} />)}
+          <div className="absolute left-1/2 top-1/2 h-2 w-2 rounded-full bg-[#0C6E72]/30" />
+        </div>
+        <div className="relative mx-auto w-full max-w-[1280px] px-4 pb-16 pt-14 sm:px-6 sm:pb-20 sm:pt-20 lg:px-8">
+          {admin && <Link className="mb-5 inline-block text-sm font-bold text-[#0C6E72] hover:underline" to="/dashboard">← Back to dashboard</Link>}
+          <p className="mb-4 flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.18em] text-[#0C6E72]"><Microscope size={16} /> Research & collaboration</p>
+          <h1 className="max-w-[800px] text-[clamp(42px,6vw,78px)] leading-[1.04] tracking-[-0.04em]" style={serif}>{admin ? 'Manage the research hub.' : <>Where vision science<br /><span className="italic text-[#0C6E72]">moves forward.</span></>}</h1>
+          <p className="mt-6 max-w-[590px] text-[16px] leading-[1.8] text-indriya-muted dark:text-indriya-darkMuted">Explore research services and connect with specialists working across vision care.</p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <a href="#services" className="inline-flex items-center gap-2 rounded-full bg-[#0C6E72] px-5 py-3 text-[13px] font-bold text-white transition-colors hover:bg-[#09575a]">Explore services <ArrowDownRight size={16} /></a>
+            <a href="#researchers" className="inline-flex items-center gap-2 rounded-full border border-indriya-border px-5 py-3 text-[13px] font-bold transition-colors hover:border-[#0C6E72] dark:border-indriya-darkBorder">Find a researcher <Users size={16} /></a>
+            {admin && <Link className="inline-flex items-center gap-2 px-3 py-3 text-[13px] font-bold text-[#0C6E72] hover:underline" to="/research-hub">View public page <ArrowUpRight size={16} /></Link>}
+          </div>
+        </div>
       </header>
+      <div className="mx-auto w-full max-w-[1280px] px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
       {error ? (
         <div className={card} role="alert">
           <p className="mb-3">{error}</p>
           <button className={action} onClick={() => { setError(''); setAttempt((current) => current + 1); }}>Try again</button>
         </div>
       ) : !data ? <BrandLoader label="Loading Research Hub…" /> : (
-        <div className="space-y-12">
+        <div className="space-y-20">
           {sections.map((section) => {
             const entries = data[section.id];
+            const visibleEntries = section.id === 'researchers' && !admin
+              ? entries.filter((entry) => [entry.name, entry.credentials, entry.niche, entry.specialty, entry.experience].some((value) => value?.toLowerCase().includes(query.toLowerCase())))
+              : entries;
             return (
-              <section key={section.id} aria-labelledby={`hub-${section.id}`}>
-                <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                  <h2 id={`hub-${section.id}`} className="text-3xl tracking-tight" style={serif}>{section.label}</h2>
+              <section key={section.id} id={section.id} className="scroll-mt-28" aria-labelledby={`hub-${section.id}`}>
+                <div className="mb-8 flex flex-wrap items-end justify-between gap-5 border-b border-indriya-border pb-6 dark:border-indriya-darkBorder">
+                  <div>
+                    <p className="mb-3 text-[10px] font-black uppercase tracking-[0.18em] text-[#0C6E72]">{section.id === 'services' ? '01 / What we offer' : '02 / People & expertise'}</p>
+                    <h2 id={`hub-${section.id}`} className="text-[clamp(32px,4vw,48px)] leading-[1.1] tracking-tight" style={serif}>{section.label}</h2>
+                    <p className="mt-3 max-w-[580px] text-[14px] leading-[1.7] text-indriya-muted dark:text-indriya-darkMuted">{section.id === 'services' ? 'Explore the ways IndriyaX supports research and collaboration in vision science.' : 'Meet specialists and discover the expertise they bring to the field.'}</p>
+                  </div>
                   {admin && <button className={action} disabled={busy} onClick={() => setEditor({ section: section.id })}>Add {section.entry}</button>}
                 </div>
+                {section.id === 'researchers' && !admin && entries.length > 0 && (
+                  <label className="mb-6 flex max-w-[420px] items-center gap-3 rounded-full border border-indriya-border bg-indriya-card px-4 py-3 dark:border-indriya-darkBorder dark:bg-indriya-darkCard">
+                    <Search size={17} className="shrink-0 text-[#0C6E72]" aria-hidden="true" />
+                    <span className="sr-only">Search researchers</span>
+                    <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search researchers or specialties" className="w-full bg-transparent text-[13px] outline-none placeholder:text-indriya-muted" />
+                  </label>
+                )}
                 {editor?.section === section.id && (
                   <div className="mb-5">
                     <EntryForm key={editor.entry?.id ?? section.id} section={section} entry={editor.entry}
@@ -164,11 +203,11 @@ export default function ResearchHub({ admin = false }) {
                       onSave={(id, values) => change(() => researchHubApi.save(section.id, id, values), 'Entry saved.')} />
                   </div>
                 )}
-                {entries.length === 0 ? (
-                  <p className="text-indriya-muted dark:text-indriya-darkMuted">No {section.id} listed yet.</p>
+                {visibleEntries.length === 0 ? (
+                  <div className={`${card} py-14 text-center text-[14px] text-indriya-muted dark:text-indriya-darkMuted`}>{entries.length ? 'No researchers match your search.' : `No ${section.id} listed yet.`}</div>
                 ) : (
-                  <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    {entries.map((entry, index) => (
+                  <ol className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                    {visibleEntries.map((entry, index) => (
                       <EntryCard key={entry.id} entry={entry} index={index} isResearcher={section.id === 'researchers'}
                         admin={admin} busy={busy} onEdit={() => setEditor({ section: section.id, entry })}
                         onDelete={() => {
@@ -184,6 +223,7 @@ export default function ResearchHub({ admin = false }) {
           })}
         </div>
       )}
+      </div>
     </div>
   );
 }
