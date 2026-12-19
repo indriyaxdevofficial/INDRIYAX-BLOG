@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
@@ -14,6 +14,7 @@ import {
   CheckCircle,
   Activity,
   GraduationCap,
+  Microscope,
 } from "lucide-react";
 import {
   AreaChart,
@@ -31,6 +32,7 @@ import { dashboardService } from "./dashboardService";
 import { useAuth } from "../auth/AuthContext";
 import BrandLoader from "../../utils/BrandLoader";
 import { getErrorMessage } from "../../utils/apiMessage";
+import ResearchHub from "../researchHub/ResearchHub";
 
 const ACCENT = "#0C6E72";
 
@@ -148,6 +150,7 @@ export default function Dashboard() {
     { id: "events", label: "Events", icon: CalendarIcon },
     { id: "courses", label: "Courses", icon: GraduationCap },
     { id: "posts", label: "Posts", icon: FileText },
+    ...(user?.role === "ADMIN" ? [{ id: "research", label: "Research Hub", icon: Microscope }] : []),
   ];
 
   return (
@@ -172,21 +175,15 @@ export default function Dashboard() {
           </p>
         </div>
 
-        {user?.role === "ADMIN" && (
-          <Link to="/dashboard/research-hub" className="shrink-0 self-start rounded-full bg-[#0C6E72] px-4 py-2 text-sm font-bold text-white sm:self-center">
-            Manage Research Hub
-          </Link>
-        )}
-
         {/* Tab switcher */}
-        <div className="flex bg-indriya-secondary dark:bg-indriya-darkSecondary p-1 rounded-[14px] border border-indriya-border dark:border-indriya-darkBorder gap-0.5 w-full sm:w-auto">
+        <div className="flex max-w-full overflow-x-auto bg-indriya-secondary dark:bg-indriya-darkSecondary p-1 rounded-[14px] border border-indriya-border dark:border-indriya-darkBorder gap-0.5 w-full sm:w-auto">
           {tabs.map(({ id, label, icon: Icon }) => {
             const active = activeTab === id;
             return (
               <button
                 key={id}
                 onClick={() => setActiveTab(id)}
-                className={`flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-[10px] text-[13px] font-semibold transition-all duration-200
+                className={`flex-1 sm:flex-initial whitespace-nowrap flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-[10px] text-[13px] font-semibold transition-all duration-200
                   ${active
                     ? "bg-indriya-card dark:bg-indriya-darkCard shadow-sm border border-indriya-border dark:border-indriya-darkBorder"
                     : "text-indriya-muted dark:text-indriya-darkMuted hover:text-indriya-text dark:hover:text-indriya-darkText border border-transparent"
@@ -199,6 +196,8 @@ export default function Dashboard() {
           })}
         </div>
       </div>
+
+      {activeTab === "research" && user?.role === "ADMIN" && <ResearchHub admin compact />}
 
       {/* ── TAB 1: OVERVIEW ── */}
       {activeTab === "overview" && (

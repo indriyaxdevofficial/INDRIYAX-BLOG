@@ -1,5 +1,4 @@
-import React from "react";
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
 import { ThemeProvider } from "./utils/ThemeContext";
 import { AuthProvider } from "./features/auth/AuthContext";
@@ -32,6 +31,11 @@ import ResetPassword from "./features/auth/ResetPassword";
 import ForgotPassword from "./features/auth/ForgotPassword";
 import ResearchHub from "./features/researchHub/ResearchHub";
 
+function LegacyResearchHubRedirect() {
+  const { hash } = useLocation();
+  return <Navigate to={hash === "#researchers" ? "/research-hub/researchers" : "/research-hub/services"} replace />;
+}
+
 function App() {
   return (
     <ThemeProvider>
@@ -42,7 +46,9 @@ function App() {
             <Routes>
               {/* 1. Public Routes */}
               <Route path="/" element={<Home />} />
-              <Route path="/research-hub" element={<ResearchHub />} />
+              <Route path="/research-hub" element={<LegacyResearchHubRedirect />} />
+              <Route path="/research-hub/services" element={<ResearchHub sectionId="services" />} />
+              <Route path="/research-hub/researchers" element={<ResearchHub sectionId="researchers" />} />
               <Route
                 path="/dashboard/research-hub"
                 element={
